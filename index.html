@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fdf3e7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="剪剪貼貼手作教室">
+<meta name="format-detection" content="telephone=no">
+<title>剪剪貼貼手作教室</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; background: #fdf3e7; overflow: hidden;
+    overscroll-behavior: none; -webkit-text-size-adjust: 100%;
+  }
+  body {
+    position: fixed; inset: 0;
+    background-color: #fdf3e7;
+    background-image: radial-gradient(circle, #f1dcc6 2px, transparent 2.3px);
+    background-size: 22px 22px; background-position: 11px 11px;
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Heiti TC", sans-serif;
+    color: #6b4a3a;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: absolute; left: 0; top: 0; width: 540px; height: 960px; transform-origin: 0 0; }
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.on { display: block; }
+  .abs { position: absolute; }
+  .card {
+    position: absolute; background: #fffaf3; border: 3px solid #ecd9c4; border-radius: 26px;
+    box-shadow: 0 8px 0 #ecd9c4; box-sizing: border-box;
+  }
+  .btn {
+    position: absolute; box-sizing: border-box; border: 0; border-radius: 999px; font-family: inherit;
+    font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--bg, #fffaf3); color: var(--fg, #6b4a3a); box-shadow: 0 6px 0 var(--sh, #ecd9c4);
+    transition: transform .06s, box-shadow .06s; padding: 0; letter-spacing: 1px;
+  }
+  .btn.press { transform: translateY(5px); box-shadow: 0 1px 0 var(--sh, #ecd9c4); }
+  .btn.off { opacity: .38; pointer-events: none; }
+  .btn svg { display: block; }
+  .b-green { --bg: #6dbb6a; --sh: #4f9550; --fg: #fff; }
+  .b-coral { --bg: #f08a6c; --sh: #cf6b4f; --fg: #fff; }
+  .b-cream { --bg: #fffaf3; --sh: #ecd9c4; --fg: #6b4a3a; border: 3px solid #ecd9c4; }
+  .b-gold { --bg: #f6c94c; --sh: #d6a52c; --fg: #6b4a3a; }
+  .round { width: 48px; height: 48px; border-radius: 50%; }
+  .tog { position: absolute; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .tog .bg { position: absolute; inset: 3px; border-radius: 50%; background: #f6c94c; }
+  .tog.no .bg { background: #e2d3c4; }
+  .tog svg { position: relative; }
+  .tog .slash { display: none; }
+  .tog.no .slash { display: block; }
+  .ver { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; font-weight: 700; color: #a08572; }
+  canvas { display: block; }
+  #board { touch-action: none; }
+  /* 色紙與貼紙 */
+  .sw { position: absolute; width: 66px; height: 56px; border-radius: 10px; cursor: pointer; box-sizing: border-box; transition: transform .08s; }
+  .sw::after {
+    content: ''; position: absolute; right: 0; top: 0; width: 16px; height: 16px;
+    background: linear-gradient(225deg, #fffaf3 50%, rgba(0,0,0,.12) 50%); border-radius: 0 10px 0 4px;
+  }
+  .sw.white { border: 2px solid #ecd9c4; }
+  .sw.sel { transform: translateY(-6px); box-shadow: 0 0 0 4px #fffaf3, 0 0 0 7px #f08a6c; }
+  .sw.press, .stk.press { transform: translateY(3px); }
+  .stk { position: absolute; width: 80px; height: 58px; border-radius: 16px; background: #fff; border: 2.5px solid #ecd9c4; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .chip { position: absolute; height: 46px; border-radius: 23px; box-sizing: border-box; border: 2.5px solid #ecd9c4; background: #fffaf3; color: #a08572; font-weight: 900; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 4px 0 #ecd9c4; }
+  .chip.on { background: #f08a6c; border-color: #f08a6c; color: #fff; box-shadow: 0 4px 0 #cf6b4f; }
+  .chip.press { transform: translateY(3px); box-shadow: 0 1px 0 #ecd9c4; }
+  .tool { position: absolute; width: 46px; height: 50px; border-radius: 16px; background: #fffaf3; border: 2.5px solid #ecd9c4; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 0 #ecd9c4; font-size: 11px; font-weight: 900; color: #a08572; gap: 1px; }
+  .tool.press { transform: translateY(3px); box-shadow: 0 1px 0 #ecd9c4; }
+  .tool.off { opacity: .3; pointer-events: none; }
+  .tool.hot { background: #fff1c9; border-color: #f6c94c; color: #9a6b0c; box-shadow: 0 4px 0 #e6c15c; }
+  .sw.off, .stk.off, .chip.off { opacity: .35; pointer-events: none; }
+  .hl { animation: hlp 1s ease-in-out infinite; }
+  @keyframes hlp { 0%,100% { filter: drop-shadow(0 0 0 rgba(240,138,108,0)); } 50% { filter: drop-shadow(0 0 7px #f08a6c) brightness(1.08); } }
+  /* 作品牆 */
+  .scroller { position: absolute; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .lv { position: absolute; width: 154px; height: 206px; background: #fffaf3; border: 3px solid #ecd9c4; border-radius: 22px; box-shadow: 0 6px 0 #ecd9c4; box-sizing: border-box; cursor: pointer; }
+  .lv.cur { border-color: #f08a6c; box-shadow: 0 6px 0 #cf6b4f; }
+  .lv.lock { background: #f4e9dc; cursor: default; }
+  .lv.press { transform: translateY(4px); box-shadow: 0 2px 0 #ecd9c4; }
+  .lv canvas { position: absolute; left: 11px; top: 11px; border-radius: 16px; }
+  .lv .no { position: absolute; left: 6px; top: 6px; min-width: 30px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px; background: #f08a6c; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .lv.lock .no { background: #d8c6b3; }
+  .lv .nm { position: absolute; left: 0; right: 0; top: 148px; text-align: center; font-size: 16px; font-weight: 900; }
+  .lv .st { position: absolute; left: 0; right: 0; top: 172px; display: flex; justify-content: center; gap: 3px; }
+  /* 彈出視窗 */
+  .ov { position: absolute; inset: 0; display: none; }
+  .ov.on { display: block; }
+  .dim { position: absolute; left: -2000px; top: -2000px; right: -2000px; bottom: -2000px; background: rgba(74, 52, 40, .55); }
+  .pop-in { animation: popin .25s ease-out; }
+  @keyframes popin { from { transform: scale(.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #toast { position: absolute; left: 0; right: 0; top: 300px; display: flex; justify-content: center; pointer-events: none; }
+  #toast div { background: #fffaf3; border: 3px solid #f08a6c; border-radius: 24px; padding: 10px 22px; font-size: 18px; font-weight: 900; color: #6b4a3a; transition: opacity .3s; box-shadow: 0 5px 0 rgba(0,0,0,.06); }
+  .bar { position: absolute; height: 16px; border-radius: 8px; background: #f1e4d6; overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; width: 0; transition: width .8s ease-out; }
+  .bubble::before { content: ''; position: absolute; left: -10px; top: 58%; width: 14px; height: 14px; background: #fff; border-left: 3px solid #ecd9c4; border-bottom: 3px solid #ecd9c4; transform: translateY(-50%) rotate(45deg); }
+  .bubble { position: absolute; background: #fff; border: 3px solid #ecd9c4; border-radius: 20px; box-sizing: border-box; font-weight: 900; color: #6b4a3a; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; }
+  #nameBox input {
+    width: 100%; box-sizing: border-box; font-size: 22px; font-weight: 800; text-align: center;
+    padding: 10px 12px; border: 3px solid #ecd9c4; border-radius: 16px; outline: none;
+    color: #6b4a3a; background: #fff; font-family: inherit; -webkit-user-select: text; user-select: text;
+  }
+  #nameBox input:focus { border-color: #f08a6c; }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .snip { animation: snip 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes snip { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(8deg); } }
+  .floaty { animation: floaty 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 首頁 -->
+  <div id="sTitle" class="screen">
+    <div class="card" style="left:50px;top:70px;width:440px;height:150px;"></div>
+    <div class="abs" style="left:66px;top:84px;width:402px;height:116px;border:2.5px dashed #f08a6c;border-radius:18px;"></div>
+    <div class="abs" style="left:0;right:0;top:104px;text-align:center;font-size:44px;font-weight:900;letter-spacing:5px;">剪剪貼貼</div>
+    <div class="abs" style="left:0;right:0;top:160px;text-align:center;font-size:24px;font-weight:900;letter-spacing:12px;color:#f08a6c;">手作教室</div>
+    <svg id="titleArt" class="abs" style="left:20px;top:240px;" width="500" height="430" viewBox="0 0 500 430"></svg>
+    <div id="bStart" class="btn b-green pulse" style="left:80px;top:694px;width:380px;height:76px;font-size:30px;">開始</div>
+    <div id="bWall" class="btn b-cream" style="left:80px;top:792px;width:184px;height:60px;font-size:21px;">作品牆</div>
+    <div id="bCert" class="btn b-cream" style="left:276px;top:792px;width:184px;height:60px;font-size:21px;">證書</div>
+    <div class="tog" data-k="music" style="left:430px;top:16px;"></div>
+    <div class="tog" data-k="sfx" style="left:480px;top:16px;"></div>
+    <div id="titleStars" class="abs" style="left:0;right:0;top:874px;text-align:center;font-size:16px;font-weight:900;color:#a08572;"></div>
+    <div class="ver" id="ver"></div>
+  </div>
+
+  <!-- 作品牆 -->
+  <div id="sWall" class="screen">
+    <div id="wallHome" class="btn b-cream round" style="left:18px;top:16px;"></div>
+    <div class="abs" style="left:80px;right:100px;top:22px;text-align:center;font-size:30px;font-weight:900;letter-spacing:6px;pointer-events:none;">作品牆</div>
+    <div class="abs" id="wallStars" style="right:22px;top:28px;pointer-events:none;font-size:19px;font-weight:900;display:flex;align-items:center;gap:4px;"></div>
+    <div id="wallList" class="scroller" style="left:0;top:86px;width:540px;height:874px;"></div>
+  </div>
+
+  <!-- 遊戲 -->
+  <div id="sPlay" class="screen">
+    <div id="playHome" class="btn b-cream round" style="left:18px;top:14px;"></div>
+    <div id="playTitle" class="abs" style="left:80px;right:110px;top:24px;text-align:center;font-size:23px;font-weight:900;white-space:nowrap;"></div>
+    <div class="tog" data-k="music" style="left:430px;top:16px;"></div>
+    <div class="tog" data-k="sfx" style="left:480px;top:16px;"></div>
+
+    <div class="card" style="left:20px;top:72px;width:500px;height:196px;"></div>
+    <div class="abs" style="left:36px;top:84px;width:172px;height:172px;border-radius:18px;overflow:hidden;">
+      <canvas id="target"></canvas>
+    </div>
+    <div class="abs" style="left:30px;top:76px;padding:3px 12px;border-radius:12px;background:#f08a6c;color:#fff;font-size:15px;font-weight:900;">目標</div>
+    <svg id="teacher" class="abs" style="left:218px;top:171px;" width="100" height="94" viewBox="-31 -36 62 58"></svg>
+    <svg id="scis" class="abs" style="left:218px;top:160px;display:none;overflow:visible;" width="100" height="94" viewBox="-31 -36 62 58"></svg>
+    <div id="tutNext" class="btn b-green" style="left:346px;top:204px;width:150px;height:50px;font-size:19px;display:none;">下一步</div>
+    <div id="tBubble" class="bubble" style="left:322px;top:92px;width:184px;height:100px;font-size:19px;padding:6px 10px;"></div>
+    <div id="tBest" class="abs" style="left:322px;top:208px;width:188px;display:flex;justify-content:center;gap:4px;"></div>
+
+    <div class="abs" style="left:20px;top:288px;width:500px;height:420px;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #a9cdb9;">
+      <canvas id="board"></canvas>
+    </div>
+
+    <div id="actLeft" class="btn b-cream round" style="left:20px;top:722px;width:56px;height:56px;"></div>
+    <div id="actMid" class="abs" style="left:86px;top:724px;width:306px;height:56px;"></div>
+    <div id="actRight" class="btn b-coral" style="left:402px;top:722px;width:118px;height:56px;font-size:20px;">交作品</div>
+
+    <div class="card" style="left:20px;top:794px;width:500px;height:150px;"></div>
+    <div id="tray" class="abs" style="left:20px;top:794px;width:500px;height:150px;"></div>
+  </div>
+
+  <!-- 一般彈窗 -->
+  <div id="pop" class="ov"><div class="dim"></div><div class="abs pop-in" id="popBox" style="left:50px;top:300px;width:440px;"></div></div>
+
+  <!-- 評分結果 -->
+  <div id="result" class="ov">
+    <div class="dim"></div>
+    <div class="abs pop-in" id="resBox" style="left:24px;top:60px;width:492px;height:850px;">
+      <div class="card" style="left:0;top:0;width:492px;height:836px;"></div>
+      <div class="abs" style="left:146px;top:-14px;width:200px;height:48px;border-radius:24px;background:#f08a6c;box-shadow:0 5px 0 #cf6b4f;color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:4px;">評分結果</div>
+      <div class="abs" style="left:26px;top:54px;width:204px;text-align:center;font-size:17px;font-weight:900;color:#a08572;">目標</div>
+      <div class="abs" style="left:262px;top:54px;width:204px;text-align:center;font-size:17px;font-weight:900;color:#a08572;">我的作品</div>
+      <div class="abs" style="left:26px;top:82px;width:204px;height:204px;border-radius:20px;overflow:hidden;"><canvas id="resT"></canvas></div>
+      <div class="abs" style="left:262px;top:82px;width:204px;height:204px;border-radius:20px;overflow:hidden;"><canvas id="resM"></canvas></div>
+      <div id="resNew" class="abs" style="left:372px;top:66px;padding:4px 12px;border-radius:14px;background:#f6c94c;color:#6b4a3a;font-size:15px;font-weight:900;transform:rotate(8deg);display:none;">新紀錄</div>
+      <div class="abs" style="left:0;right:0;top:300px;display:flex;justify-content:center;align-items:flex-end;gap:6px;">
+        <span id="resScore" style="font-size:64px;font-weight:900;line-height:1;color:#f08a6c;">0</span>
+        <span style="font-size:24px;font-weight:900;padding-bottom:8px;">分</span>
+      </div>
+      <div id="resStars" class="abs" style="left:0;right:0;top:376px;display:flex;justify-content:center;gap:10px;"></div>
+      <div id="resBars" class="abs" style="left:40px;top:444px;width:412px;height:120px;"></div>
+      <svg id="resTeacher" class="abs" style="left:22px;top:582px;" width="96" height="90" viewBox="-31 -36 62 58"></svg>
+      <div id="resTalk" class="bubble" style="left:124px;top:578px;width:344px;height:88px;font-size:18px;padding:6px 14px;"></div>
+      <div id="resCert" class="btn b-gold" style="left:96px;top:-70px;width:300px;height:48px;font-size:18px;display:none;">看證書</div>
+      <div id="resRetry" class="btn b-cream" style="left:30px;top:690px;width:208px;height:62px;font-size:21px;">再做一次</div>
+      <div id="resNext" class="btn b-green" style="left:254px;top:690px;width:208px;height:62px;font-size:21px;">下一題</div>
+      <div id="resWall" class="btn b-cream" style="left:126px;top:770px;width:240px;height:48px;font-size:18px;">作品牆</div>
+    </div>
+  </div>
+
+  <!-- 證書 -->
+  <div id="cert" class="ov">
+    <div class="dim"></div>
+    <div class="abs pop-in" style="left:22px;top:90px;width:496px;height:760px;">
+      <div id="certTabs" class="abs" style="left:0;right:0;top:-6px;height:50px;"></div>
+      <div class="abs" style="left:0;top:56px;width:496px;height:600px;background:#fffaf3;border-radius:22px;box-shadow:0 8px 0 #e3cdb4;"></div>
+      <div class="abs" style="left:14px;top:70px;width:468px;height:572px;border:4px double #e8a598;border-radius:16px;box-sizing:border-box;"></div>
+      <svg id="certArt" class="abs" style="left:0;top:56px;" width="496" height="600" viewBox="0 0 496 600"></svg>
+      <div id="certTitle" class="abs" style="left:0;right:0;top:128px;text-align:center;font-size:38px;font-weight:900;letter-spacing:6px;"></div>
+      <div id="certName" class="abs" style="left:98px;top:228px;width:300px;height:54px;border-bottom:3px solid #e8a598;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;cursor:pointer;"></div>
+      <div id="certText" class="abs" style="left:56px;top:306px;width:384px;text-align:center;font-size:20px;font-weight:800;line-height:1.75;"></div>
+      <div id="certDate" class="abs" style="left:56px;top:556px;font-size:16px;font-weight:800;color:#a08572;"></div>
+      <div id="certClose" class="btn b-green" style="left:118px;top:690px;width:260px;height:60px;font-size:22px;">關閉</div>
+    </div>
+  </div>
+
+  <!-- 名字 -->
+  <div id="nameBox" class="ov">
+    <div class="dim"></div>
+    <div class="card pop-in" style="left:110px;top:300px;width:320px;height:220px;padding:22px;">
+      <div style="text-align:center;font-size:21px;font-weight:900;margin-bottom:16px;">寫上你的名字</div>
+      <input id="nameInput" maxlength="8" autocomplete="off" enterkeyhint="done">
+      <div class="btn b-cream" id="nameCancel" style="left:22px;top:146px;width:128px;height:50px;font-size:19px;">取消</div>
+      <div class="btn b-green" id="nameOk" style="left:164px;top:146px;width:128px;height:50px;font-size:19px;">確定</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const VERSION = '版本 2026.12.12 21:24';
+
+/* ========== 基本工具 ========== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeIn = t => t * t * t;
+function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mixHex(a, b, k) { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+const INK = '#4b4566';
+
+/* ========== 色紙與貼紙 ========== */
+const PAPER = [
+  { n: '紅', c: '#ef6f60' }, { n: '粉紅', c: '#f6a5bd' }, { n: '橘', c: '#f59a4a' }, { n: '黃', c: '#f6cf4f' },
+  { n: '淺綠', c: '#a9dc7f' }, { n: '深綠', c: '#4fae6a' }, { n: '天藍', c: '#86c5ee' }, { n: '藍', c: '#4f7fd0' },
+  { n: '紫', c: '#a78bdc' }, { n: '咖啡', c: '#a9714a' }, { n: '白', c: '#ffffff' }, { n: '黑', c: '#4b4566' },
+];
+const PRGB = PAPER.map(p => hex2rgb(p.c));
+const PEDGE = PAPER.map(p => mixHex(p.c, '#5a3d2e', p.c === '#ffffff' ? .14 : .16));
+const STK_N = ['圓點眼', '大眼睛', '笑眼', '微笑', '張嘴笑', '腮紅', '小鼻子', '愛心', '星星', '蝴蝶結'];
+const STK_HS = [6, 10, 7, 8, 9, 8, 5, 10, 11, 13];   // 貼紙的半徑（碰觸用）
+const MAX_PIECES = 20, MAX_STICKERS = 16, WORK_BUDGET = 420;
+
+const HEART_D = 'M0 9C-14 0-15-12-7-14C-3-15 0-12 0-9C0-12 3-15 7-14C15-12 14 0 0 9Z';
+const heartPath = new Path2D(HEART_D);
+function starPath(r1, r2) {
+  const p = new Path2D();
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? r2 : r1, a = (k * 36 - 90) * Math.PI / 180; k ? p.lineTo(Math.cos(a) * r, Math.sin(a) * r) : p.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  p.closePath(); return p;
+}
+const STAR_P = starPath(10.5, 4.6);
+function drawStickerShape(c, t) {
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  switch (t) {
+    case 0: c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill(); break;
+    case 1:
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 9.5, 0, 7); c.fill();
+      c.strokeStyle = '#d9cabb'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = INK; c.beginPath(); c.arc(.8, 1, 5.4, 0, 7); c.fill(); break;
+    case 2: c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(-6.5, 2.5); c.quadraticCurveTo(0, -6, 6.5, 2.5); c.stroke(); break;
+    case 3: c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(-7, -2.5); c.quadraticCurveTo(0, 7, 7, -2.5); c.stroke(); break;
+    case 4:
+      c.fillStyle = INK; c.beginPath(); c.moveTo(-8.5, -3.5); c.lineTo(8.5, -3.5); c.quadraticCurveTo(8.5, 9.5, 0, 9.5); c.quadraticCurveTo(-8.5, 9.5, -8.5, -3.5); c.fill();
+      c.fillStyle = '#f39aa5'; c.beginPath(); c.ellipse(0, 5.8, 4.4, 2.6, 0, 0, 7); c.fill(); break;
+    case 5: c.fillStyle = '#f7a9a0'; c.beginPath(); c.ellipse(0, 0, 7.2, 4.5, 0, 0, 7); c.fill(); break;
+    case 6: c.fillStyle = '#e8848f'; c.beginPath(); c.ellipse(0, 0, 4.6, 3.4, 0, 0, 7); c.fill(); break;
+    case 7: c.save(); c.translate(0, 2); c.scale(.72, .72); c.fillStyle = '#f2788f'; c.fill(heartPath); c.restore(); break;
+    case 8: c.fillStyle = '#f6c94c'; c.fill(STAR_P); break;
+    case 9:
+      c.fillStyle = '#f07a9a';
+      c.beginPath(); c.moveTo(-2, -1); c.lineTo(-12, -8); c.quadraticCurveTo(-14, 0, -12, 8); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(2, -1); c.lineTo(12, -8); c.quadraticCurveTo(14, 0, 12, 8); c.closePath(); c.fill();
+      c.fillStyle = '#e0607f'; c.beginPath(); c.arc(0, 0, 3.8, 0, 7); c.fill(); break;
+  }
+}
+function drawSticker(c, t, x, y, r, s) {
+  c.save(); c.translate(x, y); c.rotate(r || 0); c.scale(s, s); drawStickerShape(c, t); c.restore();
+}
+
+/* ========== 目標作品（座標在 200×200 的方框裡） ========== */
+const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const poly = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
+const P = (...a) => { const pts = []; for (let i = 0; i < a.length; i += 2) pts.push([a[i], a[i + 1]]); return poly(pts); };
+function ell(cx, cy, rx, ry, deg = 0) {
+  const a = deg * Math.PI / 180, pts = [];
+  for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2, x = Math.cos(t) * rx, y = Math.sin(t) * ry; pts.push([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]); }
+  return poly(pts);
+}
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+function drop(x, y, k = 1) { const f = (a, b) => `${x + a * k} ${y + b * k}`; return `M${f(0, -18)}C${f(12, -2)} ${f(12, 10)} ${f(0, 10)}C${f(-12, 10)} ${f(-12, -2)} ${f(0, -18)}Z`; }
+function cloud(cx, cy, k) {
+  const f = (a, b) => `${(cx + a * k).toFixed(1)} ${(cy + b * k).toFixed(1)}`;
+  return `M${f(-28, 14)}C${f(-44, 14)} ${f(-44, -10)} ${f(-26, -10)}C${f(-24, -30)} ${f(2, -32)} ${f(6, -16)}C${f(16, -30)} ${f(40, -22)} ${f(32, -4)}C${f(46, -2)} ${f(44, 14)} ${f(28, 14)}Z`;
+}
+function band(cx, cy, R, r) { return `M${cx - R} ${cy}A${R} ${R} 0 0 1 ${cx + R} ${cy}L${cx + r} ${cy}A${r} ${r} 0 0 0 ${cx - r} ${cy}Z`; }
+// 臉：眼睛、嘴巴、腮紅
+function F(cx, cy, k = 1, eye = 0, mouth = 3, dx = 18) {
+  return [[eye, cx - dx * k, cy, k], [eye, cx + dx * k, cy, k], [mouth, cx, cy + 12 * k, k], [5, cx - (dx + 10) * k, cy + 10 * k, k], [5, cx + (dx + 10) * k, cy + 10 * k, k]];
+}
+const petals = [0, 1, 2, 3, 4].map(i => { const a = (-90 + 72 * i) * Math.PI / 180; return [1, circ(100 + Math.cos(a) * 38, 80 + Math.sin(a) * 38, 25)]; });
+// 顏色編號：0紅 1粉紅 2橘 3黃 4淺綠 5深綠 6天藍 7藍 8紫 9咖啡 10白 11黑
+// 貼紙編號：0圓點眼 1大眼睛 2笑眼 3微笑 4張嘴笑 5腮紅 6小鼻子 7愛心 8星星 9蝴蝶結
+const LEVELS = [
+  { n: '荷包蛋', p: [[10, 'M40 92C30 50 80 30 112 40C150 30 182 62 168 100C188 140 140 172 102 162C60 176 22 140 40 92Z'], [3, circ(106, 102, 34)]], s: F(106, 97, .8) },
+  { n: '笑臉球', p: [[3, circ(100, 100, 64)]], s: F(100, 94, 1.2) },
+  { n: '紅蘋果', p: [[9, rr(94, 26, 12, 38, 6)], [5, ell(126, 44, 22, 11, -28)], [0, 'M100 62C80 44 36 50 34 98C32 146 70 178 100 166C130 178 168 146 166 98C164 50 120 44 100 62Z']], s: F(100, 106, 1.1) },
+  { n: '西瓜', p: [[5, 'M16 70A84 84 0 0 0 184 70Z'], [10, 'M24 70A76 76 0 0 0 176 70Z'], [0, 'M32 70A68 68 0 0 0 168 70Z']], s: F(100, 96, 1) },
+  { n: '小雞', p: [[2, rr(70, 164, 22, 14, 7)], [2, rr(108, 164, 22, 14, 7)], [3, ell(100, 48, 9, 16)], [3, circ(100, 110, 60)], [2, P(86, 108, 114, 108, 100, 128)]], s: [[0, 78, 96, 1], [0, 122, 96, 1], [5, 66, 112, 1], [5, 134, 112, 1]] },
+  { n: '愛心', p: [[0, 'M100 172C40 132 18 98 28 68C38 38 80 32 100 64C120 32 162 38 172 68C182 98 160 132 100 172Z']], s: [[2, 78, 92, 1.1], [2, 122, 92, 1.1], [3, 100, 106, 1.1], [5, 66, 106, 1.1], [5, 134, 106, 1.1]] },
+  { n: '冰淇淋', p: [[2, P(62, 100, 138, 100, 100, 186)], [1, circ(100, 80, 46)], [0, circ(100, 30, 11)]], s: F(100, 80, .95) },
+  { n: '蘑菇', p: [[10, rr(72, 92, 56, 76, 24)], [0, 'M22 112C22 50 70 26 100 26C130 26 178 50 178 112Z'], [10, circ(62, 82, 11)], [10, circ(104, 50, 13)], [10, circ(144, 86, 10)]], s: F(100, 128, .75) },
+  { n: '小豬', p: [[1, P(46, 66, 56, 22, 88, 50)], [1, P(154, 66, 144, 22, 112, 50)], [1, ell(100, 110, 74, 64)]], s: [[0, 76, 100, 1.1], [0, 124, 100, 1.1], [6, 100, 118, 2.6], [3, 100, 140, 1.1], [5, 62, 122, 1.1], [5, 138, 122, 1.1]] },
+  { n: '青蛙', p: [[4, circ(62, 64, 26)], [4, circ(138, 64, 26)], [4, ell(100, 116, 80, 58)], [10, circ(62, 62, 15)], [10, circ(138, 62, 15)]], s: [[0, 62, 62, 1.1], [0, 138, 62, 1.1], [3, 100, 126, 2], [5, 58, 128, 1.2], [5, 142, 128, 1.2]] },
+  { n: '小魚', p: [[7, P(146, 100, 190, 62, 190, 138)], [7, P(80, 62, 118, 62, 92, 40)], [6, ell(94, 100, 66, 46)]], s: [[1, 64, 92, 1.1], [3, 62, 116, 1], [5, 82, 114, 1]] },
+  { n: '小房子', p: [[3, rr(42, 90, 116, 90, 6)], [0, P(22, 98, 100, 26, 178, 98)], [9, rr(84, 126, 32, 54, 12)]], s: [[0, 74, 108, 1], [0, 126, 108, 1], [3, 100, 113, .9], [5, 62, 118, .9], [5, 138, 118, .9]] },
+  { n: '下雨雲', p: [[10, cloud(100, 92, 1.9)], [6, drop(62, 150)], [6, drop(100, 166)], [6, drop(138, 150)]], s: [[2, 84, 88, 1.1], [2, 118, 88, 1.1], [3, 101, 100, 1], [5, 72, 100, 1], [5, 130, 100, 1]] },
+  { n: '草莓', p: [[0, 'M100 182C60 166 30 120 34 84C38 56 70 52 100 60C130 52 162 56 166 84C170 120 140 166 100 182Z'], [5, P(62, 64, 80, 40, 92, 56, 100, 30, 108, 56, 120, 40, 138, 64, 100, 76)]], s: F(100, 110, 1) },
+  { n: '小兔子', p: [[10, ell(76, 54, 15, 42, -8)], [10, ell(124, 54, 15, 42, 8)], [1, ell(76, 56, 6.5, 29, -8)], [1, ell(124, 56, 6.5, 29, 8)], [10, circ(100, 126, 58)]], s: [[0, 80, 120, 1], [0, 120, 120, 1], [6, 100, 130, 1.2], [3, 100, 141, 1], [5, 70, 136, 1], [5, 130, 136, 1]] },
+  { n: '小貓', p: [[2, P(40, 96, 50, 30, 92, 62)], [2, P(160, 96, 150, 30, 108, 62)], [1, P(52, 74, 57, 44, 80, 62)], [1, P(148, 74, 143, 44, 120, 62)], [2, ell(100, 118, 72, 60)]], s: [[0, 76, 114, 1], [0, 124, 114, 1], [6, 100, 124, 1.1], [3, 100, 134, 1], [5, 62, 130, 1], [5, 138, 130, 1]] },
+  { n: '蘋果樹', p: [[9, rr(84, 108, 32, 76, 6)], [5, 'M48 126C18 122 18 82 42 72C40 38 76 22 100 32C124 22 160 38 158 72C182 82 182 122 152 126Z'], [0, circ(58, 104, 10)], [0, circ(142, 104, 10)], [0, circ(126, 50, 10)]], s: F(100, 82, .95) },
+  { n: '小花', p: [[5, rr(95, 110, 10, 76, 5)], [4, ell(124, 156, 22, 10, -30)], ...petals, [3, circ(100, 80, 24)]], s: [[0, 91, 76, .8], [0, 109, 76, .8], [3, 100, 86, .8]] },
+  { n: '企鵝', p: [[2, ell(76, 180, 17, 8)], [2, ell(124, 180, 17, 8)], [11, ell(100, 104, 62, 78)], [10, ell(100, 118, 44, 56)], [2, P(88, 90, 112, 90, 100, 104)]], s: [[0, 80, 82, 1], [0, 120, 82, 1], [5, 70, 98, 1], [5, 130, 98, 1]] },
+  { n: '小汽車', p: [[0, rr(52, 56, 96, 56, 22)], [0, rr(22, 94, 156, 60, 24)], [6, rr(66, 66, 68, 28, 10)], [11, circ(60, 152, 20)], [11, circ(140, 152, 20)], [3, circ(168, 118, 7)]], s: F(100, 118, .9) },
+  { n: '小熊', p: [[9, circ(52, 62, 22)], [9, circ(148, 62, 22)], [2, circ(52, 62, 11)], [2, circ(148, 62, 11)], [9, circ(100, 114, 64)], [10, ell(100, 134, 28, 20)]], s: [[0, 78, 104, 1], [0, 122, 104, 1], [6, 100, 126, 1.6], [3, 100, 138, 1], [5, 62, 122, 1], [5, 138, 122, 1]] },
+  { n: '蛋糕', p: [[1, rr(38, 90, 124, 88, 14)], [10, 'M38 112V96Q38 84 52 84H148Q162 84 162 96V112Q152 126 142 112Q132 126 122 112Q112 126 100 112Q88 126 78 112Q68 126 58 112Q48 126 38 112Z'], [0, circ(100, 70, 15)], [5, ell(110, 54, 8, 4, -20)]], s: [[0, 80, 140, 1], [0, 120, 140, 1], [3, 100, 150, 1], [5, 68, 150, 1], [5, 132, 150, 1]] },
+  { n: '章魚', p: [[8, rr(42, 116, 24, 60, 12)], [8, rr(72, 122, 24, 64, 12)], [8, rr(104, 122, 24, 64, 12)], [8, rr(134, 116, 24, 60, 12)], [8, ell(100, 96, 66, 60)]], s: [[1, 78, 94, 1.1], [1, 122, 94, 1.1], [3, 100, 118, 1.1], [5, 62, 114, 1], [5, 138, 114, 1], [9, 134, 50, 1.4, 20]] },
+  { n: '彩虹', p: [[0, band(100, 142, 84, 68)], [2, band(100, 142, 68, 52)], [3, band(100, 142, 52, 36)], [4, band(100, 142, 36, 20)], [10, cloud(46, 146, .9)], [10, cloud(154, 146, .9)]], s: [[0, 40, 143, .7], [0, 54, 143, .7], [3, 47, 150, .7], [0, 148, 143, .7], [0, 162, 143, .7], [3, 155, 150, .7]] },
+];
+/* ===== 第 25～100 題 ===== */
+const rad = d => d * Math.PI / 180;
+function star5(cx, cy, R, r, rot = -90) { const a = []; for (let i = 0; i < 10; i++) { const t = rad(rot + 36 * i), q = i % 2 ? r : R; a.push(cx + Math.cos(t) * q, cy + Math.sin(t) * q); } return P(...a); }
+function bar(x1, y1, x2, y2, w) { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; return P(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny); }
+function leaf(x1, y1, x2, y2, w) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w, ny = dx / L * w, f = n => n.toFixed(1); return `M${f(x1)} ${f(y1)}Q${f(mx + nx)} ${f(my + ny)} ${f(x2)} ${f(y2)}Q${f(mx - nx)} ${f(my - ny)} ${f(x1)} ${f(y1)}Z`; }
+function rays(cx, cy, r1, r2, n, hw, col, off = 0) { return Array.from({ length: n }, (_, i) => { const a = rad(off + 360 * i / n), bx = cx + Math.cos(a) * r1, by = cy + Math.sin(a) * r1, px = -Math.sin(a) * hw, py = Math.cos(a) * hw; return [col, P(bx + px, by + py, bx - px, by - py, cx + Math.cos(a) * r2, cy + Math.sin(a) * r2)]; }); }
+function semi(cx, cy, r) { return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}Z`; }
+const BG = (col) => [col, rr(10, 10, 180, 180, 18)];
+const GRASS = (y, col = 4) => [col, `M10 ${y}Q100 ${y - 24} 190 ${y}V172Q190 190 172 190H28Q10 190 10 172Z`];
+LEVELS.push(
+  // ---------- 基礎（1～3 片） ----------
+  { n: '月亮', p: [[3, 'M125 34.6A70 70 0 1 0 125 165.4A70 70 0 0 1 125 34.6Z']], s: [...F(56, 98, .8, 0, 3, 11), [8, 150, 60, 1.3], [8, 160, 136, 1], [8, 128, 98, .8]] },
+  { n: '星星', p: [[3, star5(100, 106, 86, 36)]], s: F(100, 108, 1, 0, 3, 15) },
+  { n: '橘子', p: [[2, circ(100, 114, 62)], [9, rr(96, 40, 8, 16, 3)], [5, leaf(102, 52, 150, 28, 18)]], s: F(100, 118, 1.1) },
+  { n: '檸檬', p: [[3, ell(100, 104, 74, 52, -20)], [3, circ(26, 132, 9)], [3, circ(174, 76, 9)], [5, leaf(140, 70, 178, 40, 18)]], s: F(100, 106, 1) },
+  { n: '氣球', p: [[0, ell(100, 86, 56, 68)], [0, P(90, 150, 110, 150, 100, 166)], [10, ell(76, 58, 9, 17, 30)]], s: [...F(100, 92, 1), [9, 100, 174, 1.3]] },
+  { n: '梨子', p: [[4, circ(100, 132, 50)], [4, ell(100, 82, 32, 44)], [9, rr(96, 30, 8, 20, 3)], [5, leaf(104, 42, 142, 26, 16)]], s: F(100, 130, 1.1) },
+  { n: '胡蘿蔔', p: [[4, leaf(100, 64, 72, 16, 16)], [4, leaf(100, 64, 100, 10, 16)], [4, leaf(100, 64, 128, 16, 16)], [2, 'M66 62Q100 46 134 62L104 188Q100 192 96 188Z']], s: F(100, 96, .9, 0, 3, 14) },
+  { n: '雪人', p: [[10, circ(100, 142, 48)], [10, circ(100, 76, 34)], [11, rr(68, 40, 64, 9, 4)], [11, rr(80, 12, 40, 32, 5)], [0, rr(64, 100, 72, 14, 7)], [2, P(98, 74, 98, 84, 128, 79)]], s: [[0, 86, 66, 1], [0, 114, 66, 1], [3, 96, 90, .8], [5, 74, 82, .8], [5, 126, 82, .8], [0, 100, 130, 1.2], [0, 100, 150, 1.2], [0, 100, 170, 1.2]] },
+  { n: '糖果', p: [[6, P(20, 68, 72, 100, 20, 132)], [6, P(180, 68, 128, 100, 180, 132)], [1, circ(100, 100, 48)]], s: F(100, 100, 1.1) },
+  { n: '小鴨', p: [[3, P(30, 108, 10, 86, 48, 104)], [3, ell(92, 124, 64, 46)], [3, circ(118, 66, 36)], [2, P(146, 60, 182, 70, 146, 82)], [2, ell(82, 128, 26, 18, -15)], [6, rr(10, 158, 180, 34, 17)]], s: [[0, 124, 60, 1.1], [5, 130, 78, .9]] },
+  { n: '烏龜', p: [[4, ell(60, 154, 18, 12)], [4, ell(128, 154, 18, 12)], [4, circ(166, 116, 26)], [4, P(30, 126, 14, 142, 30, 146)], [5, 'M28 148C28 78 64 52 96 52C128 52 164 78 164 148Z'], [4, circ(96, 96, 16)], [4, circ(64, 122, 13)], [4, circ(128, 122, 13)]], s: [[0, 174, 108, 1.1], [3, 172, 124, .8], [5, 160, 126, .8]] },
+  { n: '蝸牛', p: [[4, rr(16, 128, 150, 30, 15)], [4, rr(150, 80, 30, 76, 15)], [4, circ(158, 72, 10)], [4, circ(174, 72, 10)], [9, circ(86, 96, 52)], [2, circ(86, 96, 36)], [9, circ(86, 96, 18)]], s: [[0, 158, 72, .9], [0, 174, 72, .9], [3, 165, 102, .8], [5, 166, 116, .7]] },
+  { n: '瓢蟲', p: [[0, circ(100, 116, 70)], [11, ell(100, 52, 34, 22)], [11, rr(97, 56, 6, 128, 3)], [11, circ(66, 100, 12)], [11, circ(134, 100, 12)], [11, circ(70, 144, 11)], [11, circ(130, 144, 11)]], s: [[1, 88, 50, .9], [1, 112, 50, .9]] },
+  { n: '櫻桃', p: [[9, P(108, 26, 118, 30, 76, 122, 66, 118)], [9, P(108, 26, 118, 30, 148, 134, 138, 138)], [5, leaf(114, 30, 168, 22, 20)], [0, circ(66, 148, 32)], [0, circ(142, 152, 32)]], s: [...F(66, 150, .8, 0, 3, 13), ...F(142, 154, .8, 0, 3, 13)] },
+  { n: '香蕉', p: [[3, 'M52 40A90 90 0 0 0 170 148A200 200 0 0 1 52 40Z'], [9, rr(40, 26, 18, 16, 4)], [9, circ(172, 152, 6)]], s: F(89, 118, .6, 0, 3, 12) },
+  { n: '鳳梨', p: [[5, leaf(100, 78, 64, 10, 24)], [5, leaf(100, 78, 100, 4, 24)], [5, leaf(100, 78, 136, 10, 24)], [3, ell(100, 136, 50, 62)]], s: F(100, 134, 1) },
+  { n: '飯糰', p: [[10, 'M100 34C126 34 168 120 172 150C174 170 160 180 140 180L60 180C40 180 26 170 28 150C32 120 74 34 100 34Z'], [11, rr(66, 140, 68, 40, 8)]], s: F(100, 108, .9, 0, 3, 14) },
+  { n: '冰棒', p: [[9, rr(86, 130, 28, 58, 10)], [1, rr(52, 20, 96, 122, 44)]], s: F(100, 78, 1) },
+  // ---------- 進階（3～7 片） ----------
+  { n: '太陽', p: [...rays(100, 100, 46, 88, 10, 11, 2), [3, circ(100, 100, 52)]], s: F(100, 98, 1.1) },
+  { n: '獅子', p: [[2, circ(100, 108, 76)], [3, circ(50, 48, 16)], [3, circ(150, 48, 16)], [3, circ(100, 112, 50)], [10, ell(100, 130, 26, 20)], [9, P(90, 118, 110, 118, 100, 129)]], s: [[0, 80, 102, 1.1], [0, 120, 102, 1.1], [3, 100, 138, .8], [5, 68, 118, .9], [5, 132, 118, .9]] },
+  { n: '大象', p: [[6, circ(38, 100, 36)], [6, circ(162, 100, 36)], [1, circ(40, 100, 22)], [1, circ(160, 100, 22)], [6, circ(100, 96, 52)], [6, rr(86, 112, 28, 76, 14)]], s: [[0, 80, 84, 1.1], [0, 120, 84, 1.1], [5, 66, 104, .9], [5, 134, 104, .9]] },
+  { n: '長頸鹿', p: [[9, rr(70, 22, 8, 34, 4)], [9, circ(74, 22, 9)], [9, rr(122, 22, 8, 34, 4)], [9, circ(126, 22, 9)], [3, ell(50, 76, 20, 11, -20)], [3, ell(150, 76, 20, 11, 20)], [3, ell(100, 102, 46, 58)], [2, circ(72, 80, 8)], [2, circ(126, 72, 7)], [2, circ(104, 56, 6)], [10, ell(100, 142, 30, 24)]], s: [[0, 82, 100, 1.1], [0, 118, 100, 1.1], [0, 92, 142, .6], [0, 108, 142, .6], [3, 100, 154, .8], [5, 68, 116, .9], [5, 132, 116, .9]] },
+  { n: '熊貓', p: [[11, circ(52, 48, 24)], [11, circ(148, 48, 24)], [10, circ(100, 108, 68)], [11, ell(68, 100, 17, 22, -20)], [11, ell(132, 100, 17, 22, 20)], [11, ell(100, 126, 9, 6)]], s: [[1, 68, 100, .9], [1, 132, 100, .9], [3, 100, 142, 1], [5, 50, 128, .9], [5, 150, 128, .9]] },
+  { n: '狐狸', p: [[2, 'M24 54L62 80Q100 68 138 80L176 54L170 120Q150 178 100 184Q50 178 30 120Z'], [10, 'M32 122Q64 112 100 126Q136 112 168 122Q150 178 100 184Q50 178 32 122Z'], [11, ell(100, 172, 11, 8)]], s: [[0, 72, 102, 1.1], [0, 128, 102, 1.1], [5, 54, 124, .9], [5, 146, 124, .9], [3, 100, 150, .9]] },
+  { n: '小柴犬', p: [[9, P(40, 36, 86, 58, 38, 94)], [9, P(160, 36, 114, 58, 162, 94)], [2, circ(100, 108, 60)], [10, ell(100, 130, 32, 26)], [11, ell(100, 120, 11, 8)], [1, rr(92, 138, 16, 24, 8)]], s: [[0, 76, 98, 1.1], [0, 124, 98, 1.1], [5, 58, 120, .9], [5, 142, 120, .9]] },
+  { n: '乳牛', p: [[3, P(52, 56, 70, 28, 78, 58)], [3, P(148, 56, 130, 28, 122, 58)], [10, ell(30, 84, 24, 12, -20)], [10, ell(170, 84, 24, 12, 20)], [10, circ(100, 104, 58)], [11, ell(68, 78, 18, 14, -20)], [11, circ(134, 70, 12)], [1, ell(100, 136, 40, 26)]], s: [[0, 78, 100, 1.1], [0, 122, 100, 1.1], [0, 88, 136, .7], [0, 112, 136, .7], [3, 100, 150, .9]] },
+  { n: '綿羊', p: [[10, circ(60, 72, 30)], [10, circ(100, 52, 32)], [10, circ(140, 72, 30)], [10, circ(50, 112, 26)], [10, circ(150, 112, 26)], [11, ell(52, 96, 18, 9, 25)], [11, ell(148, 96, 18, 9, -25)], [11, ell(100, 118, 36, 46)]], s: [[1, 86, 106, .9], [1, 114, 106, .9], [5, 80, 128, .8], [5, 120, 128, .8]] },
+  { n: '蝴蝶', p: [[1, ell(54, 70, 46, 34, -30)], [1, ell(146, 70, 46, 34, 30)], [8, ell(66, 130, 34, 28, 25)], [8, ell(134, 130, 34, 28, -25)], [11, ell(100, 108, 10, 52)], [11, circ(100, 48, 14)]], s: [[8, 50, 68, 1.3], [8, 150, 68, 1.3], [7, 66, 130, 1.1], [7, 134, 130, 1.1]] },
+  { n: '蜜蜂', p: [[10, ell(76, 58, 28, 16, -30)], [10, ell(124, 58, 28, 16, 30)], [3, ell(100, 112, 62, 50)], [11, rr(96, 70, 14, 84, 6)], [11, rr(124, 76, 14, 72, 6)], [11, P(158, 102, 186, 112, 158, 124)]], s: [[0, 54, 104, 1.1], [0, 78, 104, 1.1], [3, 66, 120, .9], [5, 46, 118, .8], [5, 86, 118, .8]] },
+  { n: '帆船', p: [[9, 'M22 130L178 130L154 170Q150 178 140 178L60 178Q50 178 46 170Z'], [9, rr(97, 34, 6, 98, 2)], [10, P(94, 40, 94, 124, 38, 124)], [0, P(106, 56, 106, 124, 162, 124)], [3, P(100, 34, 100, 14, 124, 24)], [6, rr(10, 166, 180, 26, 13)]], s: [[1, 70, 148, .8], [1, 100, 148, .8], [1, 130, 148, .8]] },
+  { n: '火箭', p: [[0, P(70, 118, 70, 168, 34, 176)], [0, P(130, 118, 130, 168, 166, 176)], [2, P(82, 168, 118, 168, 100, 198)], [3, P(92, 168, 108, 168, 100, 188)], [10, ell(100, 96, 36, 74)], [0, 'M69 58C75 38 90 26 100 23C110 26 125 38 131 58Z'], [6, circ(100, 86, 17)]], s: F(100, 128, .8, 0, 3, 14) },
+  { n: '熱氣球', p: [[0, ell(100, 76, 56, 60)], [0, P(46, 90, 154, 90, 118, 152, 82, 152)], [3, 'M100 16C132 40 132 92 100 146C68 92 68 40 100 16Z'], [9, rr(80, 156, 40, 28, 6)]], s: F(100, 84, .8, 0, 3, 14) },
+  { n: '向日葵', p: [...Array.from({ length: 8 }, (_, i) => [3, ell(100 + Math.cos(rad(i * 45)) * 58, 100 + Math.sin(rad(i * 45)) * 58, 28, 13, i * 45)]), [9, circ(100, 100, 36)]], s: [[1, 88, 94, .8], [1, 112, 94, .8], [3, 100, 112, .9], [5, 78, 108, .7], [5, 122, 108, .7]] },
+  { n: '鬱金香', p: [[5, rr(95, 100, 10, 90, 5)], [4, leaf(100, 176, 152, 114, 26)], [1, 'M54 44Q54 116 100 116Q146 116 146 44L122 66L100 30L78 66Z']], s: F(100, 88, .9, 0, 3, 15) },
+  { n: '仙人掌', p: [[5, rr(36, 86, 26, 58, 13)], [5, rr(138, 70, 26, 58, 13)], [5, rr(44, 122, 50, 22, 11)], [5, rr(106, 106, 50, 22, 11)], [5, rr(76, 34, 48, 120, 24)], [1, circ(100, 34, 9)], [2, P(56, 150, 144, 150, 134, 192, 66, 192)], [9, rr(50, 142, 100, 16, 6)]], s: F(100, 86, 1) },
+  { n: '聖誕樹', p: [[9, rr(88, 152, 24, 36, 4)], [5, P(100, 24, 52, 78, 148, 78)], [5, P(100, 50, 38, 116, 162, 116)], [5, P(100, 86, 26, 158, 174, 158)], [3, star5(100, 22, 20, 9)], [0, circ(74, 136, 8)], [6, circ(128, 104, 8)]], s: F(100, 120, .8, 0, 3, 14) },
+  { n: '禮物盒', p: [[0, rr(30, 86, 140, 100, 10)], [1, rr(22, 64, 156, 32, 8)], [3, rr(88, 64, 24, 122, 0)], [3, ell(80, 48, 24, 14, -25)], [3, ell(120, 48, 24, 14, 25)], [3, circ(100, 56, 10)]], s: [[0, 50, 128, 1.1], [0, 74, 128, 1.1], [3, 62, 142, .9], [5, 42, 138, .8], [5, 82, 138, .8], [7, 140, 130, 1.4]] },
+  { n: '杯子蛋糕', p: [[9, P(48, 112, 152, 112, 136, 186, 64, 186)], [1, ell(100, 98, 58, 26)], [1, ell(100, 72, 42, 22)], [1, ell(100, 50, 24, 16)], [0, circ(100, 30, 10)]], s: F(100, 148, .8, 0, 3, 16) },
+  { n: '漢堡', p: [[2, 'M26 92C26 42 60 24 100 24C140 24 174 42 174 92Z'], [4, rr(18, 94, 164, 20, 10)], [9, rr(24, 112, 152, 30, 12)], [3, P(30, 140, 170, 140, 150, 158, 50, 158)], [2, rr(30, 156, 140, 28, 14)]], s: F(100, 68, 1, 0, 3, 17) },
+  { n: '披薩', p: [[3, 'M28 42Q100 6 172 42L100 186Z'], [2, 'M28 42Q100 6 172 42L168 56Q100 20 32 56Z'], [0, circ(72, 74, 12)], [0, circ(128, 74, 12)], [0, circ(100, 124, 12)]], s: F(100, 92, .7, 0, 3, 10) },
+  { n: '小鳥', p: [[7, P(46, 126, 14, 90, 22, 142)], [6, circ(100, 110, 58)], [10, ell(112, 136, 34, 26)], [7, ell(84, 122, 32, 22, -20)], [2, P(150, 94, 180, 108, 150, 122)], [7, P(94, 54, 100, 26, 114, 56)]], s: [[1, 124, 96, 1], [5, 122, 118, .8]] },
+  { n: '鯨魚', p: [[6, leaf(144, 122, 184, 80, 26)], [6, leaf(144, 122, 188, 152, 26)], [6, ell(92, 120, 72, 52)], [10, 'M32 130Q92 180 152 126Q92 148 32 130Z'], [7, drop(60, 58, 1.1)], [7, drop(86, 44, .9)]], s: [[0, 52, 106, 1.1], [5, 60, 124, .9], [3, 42, 126, .9]] },
+  { n: '螃蟹', p: [[0, circ(42, 88, 24)], [0, circ(158, 88, 24)], [0, ell(100, 120, 64, 46)], [0, rr(74, 60, 12, 30, 5)], [0, rr(114, 60, 12, 30, 5)], [10, circ(80, 56, 13)], [10, circ(120, 56, 13)]], s: [[0, 80, 58, .9], [0, 120, 58, .9], [3, 100, 132, 1], [5, 70, 126, 1], [5, 130, 126, 1]] },
+  { n: '貓頭鷹', p: [[9, P(50, 54, 70, 36, 78, 66)], [9, P(150, 54, 130, 36, 122, 66)], [9, ell(100, 112, 62, 76)], [3, ell(40, 124, 16, 42, 10)], [3, ell(160, 124, 16, 42, -10)], [10, ell(100, 136, 40, 52)], [10, circ(74, 88, 24)], [10, circ(126, 88, 24)], [2, P(92, 100, 108, 100, 100, 122)]], s: [[1, 74, 88, 1.3], [1, 126, 88, 1.3]] },
+  // ---------- 挑戰（6～12 片） ----------
+  { n: '小屋與大樹', p: [[3, rr(36, 92, 88, 70, 4)], [9, rr(102, 56, 14, 34, 2)], [0, P(26, 98, 80, 48, 134, 98)], [9, rr(66, 122, 26, 40, 4)], [6, rr(98, 108, 20, 20, 3)], [9, rr(158, 108, 12, 56, 3)], [5, circ(164, 86, 32)], [4, rr(10, 160, 180, 30, 15)]], s: [[0, 52, 106, 1.1], [0, 80, 106, 1.1], [3, 66, 114, .8], [7, 80, 70, .9], [0, 156, 84, 1], [0, 172, 84, 1], [3, 164, 96, .9]] },
+  { n: '城堡', p: [[8, rr(18, 72, 38, 104, 3)], [8, rr(144, 72, 38, 104, 3)], [8, rr(52, 96, 96, 80, 3)], [8, rr(80, 54, 40, 46, 3)], [0, P(12, 74, 37, 26, 62, 74)], [0, P(138, 74, 163, 26, 188, 74)], [0, P(74, 56, 100, 14, 126, 56)], [9, 'M84 176V142Q100 118 116 142V176Z'], [3, rr(28, 96, 18, 24, 9)], [3, rr(154, 96, 18, 24, 9)], [3, rr(92, 70, 16, 20, 8)]], s: [[7, 100, 114, .9], [8, 37, 146, 1], [8, 163, 146, 1], [0, 94, 80, .7], [0, 106, 80, .7]] },
+  { n: '風車', p: [[10, P(76, 176, 124, 176, 114, 90, 86, 90)], [0, 'M76 94Q100 44 124 94Z'], [3, bar(100, 78, 148, 30, 14)], [3, bar(100, 78, 52, 30, 14)], [3, bar(100, 78, 148, 126, 14)], [3, bar(100, 78, 52, 126, 14)], [9, circ(100, 78, 9)], [9, rr(92, 146, 16, 30, 6)], [4, rr(10, 172, 180, 20, 10)]], s: [[0, 92, 118, 1], [0, 108, 118, 1], [3, 100, 130, .8]] },
+  { n: '燈塔', p: [[10, P(78, 172, 122, 172, 112, 64, 88, 64)], [0, P(86, 84, 114, 84, 116, 108, 84, 108)], [0, P(82, 128, 118, 128, 120, 152, 80, 152)], [3, rr(86, 40, 28, 26, 3)], [0, P(82, 42, 100, 18, 118, 42)], [9, 'M30 190Q50 160 100 164Q150 160 170 190Z'], [6, rr(10, 172, 180, 20, 10)]], s: [[0, 94, 50, .8], [0, 106, 50, .8], [3, 100, 58, .6], [8, 40, 60, 1], [8, 160, 50, 1]] },
+  { n: '消防車', p: [[0, rr(14, 98, 172, 52, 10)], [0, rr(118, 68, 60, 42, 8)], [6, rr(128, 76, 40, 22, 5)], [3, rr(24, 84, 86, 10, 3)], [3, rr(138, 56, 24, 10, 4)], [11, circ(56, 152, 22)], [11, circ(144, 152, 22)], [10, circ(56, 152, 10)], [10, circ(144, 152, 10)]], s: F(64, 122, .8, 0, 3, 16) },
+  { n: '校車', p: [[3, rr(12, 62, 176, 90, 16)], [6, rr(24, 76, 30, 28, 5)], [6, rr(62, 76, 30, 28, 5)], [6, rr(100, 76, 30, 28, 5)], [6, rr(138, 76, 36, 28, 5)], [11, rr(12, 116, 176, 8, 0)], [11, circ(52, 156, 22)], [11, circ(148, 156, 22)], [10, circ(52, 156, 10)], [10, circ(148, 156, 10)], [0, circ(180, 134, 6)]], s: F(100, 138, .7, 0, 3, 16) },
+  { n: '小火車', p: [[10, circ(48, 36, 12)], [10, circ(66, 22, 10)], [11, rr(36, 62, 22, 30, 3)], [11, rr(30, 56, 34, 10, 5)], [0, rr(20, 90, 92, 54, 12)], [7, rr(108, 64, 64, 80, 8)], [11, rr(100, 58, 80, 10, 5)], [6, rr(122, 78, 34, 28, 6)], [11, circ(48, 152, 20)], [11, circ(100, 152, 20)], [11, circ(152, 152, 20)]], s: F(62, 114, .8, 0, 3, 14) },
+  { n: '機器人', p: [[11, rr(97, 16, 6, 24, 3)], [0, circ(100, 14, 9)], [11, rr(36, 60, 14, 26, 5)], [11, rr(150, 60, 14, 26, 5)], [6, rr(28, 116, 24, 54, 10)], [6, rr(148, 116, 24, 54, 10)], [7, rr(56, 110, 88, 70, 10)], [6, rr(48, 36, 104, 70, 18)], [11, rr(62, 52, 76, 38, 12)], [3, circ(100, 146, 14)]], s: [[1, 82, 70, 1], [1, 118, 70, 1], [8, 100, 146, 1.1]] },
+  { n: '恐龍', p: [[4, P(46, 104, 8, 152, 22, 166, 60, 140)], [4, rr(62, 146, 24, 38, 10)], [4, rr(112, 146, 24, 38, 10)], [4, ell(98, 120, 64, 44)], [3, ell(98, 138, 40, 24)], [4, ell(146, 84, 20, 46, -10)], [4, circ(150, 44, 28)], [2, P(60, 90, 76, 62, 90, 88)], [2, P(90, 80, 104, 48, 118, 80)], [2, P(116, 86, 130, 58, 142, 90)]], s: [[0, 158, 38, 1.1], [3, 164, 56, .9], [5, 142, 54, .8]] },
+  { n: '海豚', p: [[6, leaf(46, 130, 8, 108, 22)], [6, leaf(46, 130, 14, 168, 22)], [6, ell(100, 104, 76, 36, -25)], [6, ell(166, 64, 22, 9, -25)], [10, ell(94, 122, 52, 16, -25)], [7, P(96, 68, 112, 34, 132, 72)], [7, rr(10, 162, 180, 28, 14)]], s: [[0, 142, 78, 1.1], [3, 158, 72, .7], [5, 134, 92, .8]] },
+  { n: '水母', p: [[1, rr(54, 100, 10, 70, 5)], [1, rr(76, 104, 10, 84, 5)], [1, rr(97, 104, 10, 66, 5)], [1, rr(118, 104, 10, 78, 5)], [1, rr(138, 100, 10, 62, 5)], [8, 'M26 112C26 40 66 22 100 22C134 22 174 40 174 112Z'], [10, circ(64, 56, 7)], [10, circ(140, 50, 6)]], s: F(100, 78, 1.1) },
+  { n: '魔法帽', p: [[8, ell(100, 152, 84, 22)], [8, 'M60 152Q96 122 104 18Q126 74 140 152Z'], [3, 'M62 140Q100 158 138 140L140 154Q100 174 60 154Z'], [3, star5(94, 96, 13, 5)], [3, star5(116, 124, 10, 4)]], s: [[0, 90, 120, .9], [0, 110, 120, .9], [3, 100, 131, .7], [8, 102, 60, .8]] },
+  { n: '國王的皇冠', p: [[3, P(34, 164, 26, 60, 72, 108, 100, 44, 128, 108, 174, 60, 166, 164)], [2, rr(34, 140, 132, 24, 6)], [0, circ(26, 56, 9)], [0, circ(100, 40, 9)], [0, circ(174, 56, 9)], [6, circ(66, 152, 7)], [0, circ(100, 152, 7)], [6, circ(134, 152, 7)]], s: F(100, 110, .9) },
+  { n: '雨傘', p: [[9, rr(96, 100, 8, 70, 4)], [9, rr(66, 164, 38, 9, 4)], [0, 'M20 110C20 50 60 24 100 24C140 24 180 50 180 110Q160 96 140 110Q120 96 100 110Q80 96 60 110Q40 96 20 110Z'], [3, 'M100 24C84 40 76 80 80 106Q90 98 100 108Q110 98 120 106C124 80 116 40 100 24Z'], [6, drop(38, 150, 1)], [6, drop(160, 146, 1)]], s: F(100, 66, .85, 0, 3, 13) },
+  { n: '生日蛋糕', p: [[1, rr(20, 128, 160, 52, 10)], [10, rr(40, 92, 120, 40, 10)], [1, rr(60, 60, 80, 36, 10)], [6, rr(82, 34, 8, 28, 2)], [2, rr(110, 34, 8, 28, 2)], [3, drop(86, 24, .7)], [3, drop(114, 24, .7)]], s: [...F(100, 78, .7, 0, 3, 12), [7, 50, 154, 1], [7, 100, 154, 1], [7, 150, 154, 1]] },
+  { n: '雙球冰淇淋', p: [[3, P(64, 112, 136, 112, 100, 192)], [1, circ(100, 94, 38)], [8, circ(100, 56, 32)], [0, circ(100, 22, 9)]], s: F(100, 98, .8, 0, 3, 14) },
+  { n: '楓葉', p: [[9, rr(96, 150, 8, 40, 3)], [2, P(100, 22, 114, 58, 140, 46, 132, 86, 170, 78, 150, 112, 174, 136, 122, 132, 108, 160, 92, 160, 78, 132, 26, 136, 50, 112, 30, 78, 68, 86, 60, 46, 86, 58)]], s: F(100, 98, 1) },
+  { n: '時鐘', p: [[3, circ(50, 42, 22)], [3, circ(150, 42, 22)], [0, circ(100, 110, 70)], [10, circ(100, 110, 56)], [11, bar(100, 110, 100, 72, 8)], [11, bar(100, 110, 126, 120, 8)], [0, circ(100, 110, 8)]], s: [[0, 100, 62, .8], [0, 148, 110, .8], [0, 100, 158, .8], [0, 52, 110, .8], [0, 78, 100, .9], [0, 122, 92, .9]] },
+  { n: '太空人', p: [[10, rr(76, 120, 48, 58, 14)], [10, rr(46, 124, 36, 16, 8)], [10, rr(118, 124, 36, 16, 8)], [10, rr(78, 170, 20, 22, 8)], [10, rr(102, 170, 20, 22, 8)], [10, circ(100, 80, 52)], [11, rr(68, 60, 64, 44, 22)], [6, rr(88, 134, 24, 20, 4)]], s: [[1, 86, 80, .9], [1, 114, 80, .9], [7, 100, 96, .7], [0, 94, 144, .6], [0, 106, 144, .6]] },
+  { n: '鸚鵡', p: [[6, leaf(100, 152, 98, 198, 26)], [9, rr(28, 150, 144, 10, 5)], [0, ell(100, 106, 46, 64)], [6, ell(78, 118, 20, 42, 10)], [3, P(130, 58, 154, 68, 138, 88)], [10, circ(118, 64, 12)], [3, P(86, 48, 92, 24, 106, 46)]], s: [[0, 118, 64, 1], [5, 118, 84, .8]] },
+  { n: '孔雀', p: [[6, 'M22 152C12 60 58 12 100 12C142 12 188 60 178 152Z'], [7, circ(56, 74, 13)], [7, circ(100, 44, 13)], [7, circ(144, 74, 13)], [3, circ(56, 74, 6)], [3, circ(100, 44, 6)], [3, circ(144, 74, 6)], [7, ell(100, 146, 34, 42)], [7, circ(100, 96, 22)], [2, P(94, 100, 106, 100, 100, 114)]], s: [[0, 92, 92, .9], [0, 108, 92, .9]] },
+  { n: '野餐籃', p: [[9, 'M52 100C52 36 148 36 148 100L136 100C136 52 64 52 64 100Z'], [0, 'M44 104Q70 70 100 82Q130 70 156 104Z'], [9, P(32, 102, 168, 102, 152, 178, 48, 178)], [3, rr(26, 94, 148, 16, 6)]], s: F(100, 142, .8, 0, 3, 18) },
+  // ---------- 風景（8～13 片） ----------
+  { n: '海邊日落', p: [[2, 'M10 28Q10 10 28 10H172Q190 10 190 28V124H10Z'], [3, semi(100, 124, 48)], [7, 'M10 124H190V172Q190 190 172 190H28Q10 190 10 172Z'], [10, cloud(46, 50, .7)], [6, rr(30, 142, 52, 8, 4)], [6, rr(122, 158, 52, 8, 4)], [9, P(118, 148, 166, 148, 158, 166, 126, 166)], [10, P(142, 102, 142, 146, 168, 146)]], s: [[0, 86, 104, .9], [0, 114, 104, .9], [3, 100, 114, .8], [5, 76, 114, .7], [5, 124, 114, .7]] },
+  { n: '夜晚城市', p: [BG(11), [3, circ(150, 44, 18)], [7, rr(24, 90, 34, 100, 3)], [6, rr(62, 68, 40, 122, 3)], [8, rr(106, 104, 30, 86, 3)], [7, rr(140, 84, 36, 106, 3)], [3, rr(30, 100, 8, 10, 2)], [3, rr(44, 100, 8, 10, 2)], [3, rr(70, 82, 10, 12, 2)], [3, rr(86, 82, 10, 12, 2)], [3, rr(70, 112, 10, 12, 2)], [3, rr(112, 118, 8, 10, 2)], [3, rr(148, 98, 10, 12, 2)], [3, rr(162, 98, 10, 12, 2)]], s: [[8, 40, 34, 1], [8, 100, 38, .8], [8, 124, 62, .7], [8, 70, 50, .7], [0, 145, 42, .6], [0, 156, 42, .6]] },
+  { n: '太空旅行', p: [BG(11), [2, circ(56, 66, 26)], [3, ell(56, 66, 42, 9, -20)], [6, circ(144, 134, 36)], [7, circ(132, 122, 8)], [7, circ(160, 158, 6)], [10, circ(150, 52, 14)]], s: [[8, 30, 150, 1], [8, 110, 40, .8], [8, 86, 110, 1.1], [8, 172, 96, .7], [8, 34, 112, .7], [0, 138, 136, .8], [0, 154, 136, .8], [3, 146, 148, .7]] },
+  { n: '快樂農場', p: [[6, 'M10 28Q10 10 28 10H172Q190 10 190 28V140H10Z'], [4, 'M10 140Q60 100 110 130Q150 110 190 128V172Q190 190 172 190H28Q10 190 10 172Z'], [3, circ(38, 42, 18)], [10, cloud(124, 40, .55)], [9, P(106, 100, 140, 66, 174, 100)], [0, rr(112, 100, 56, 48, 3)], [10, rr(130, 118, 20, 30, 2)], [10, ell(58, 154, 20, 13)], [11, circ(40, 152, 8)]], s: [[0, 32, 40, .7], [0, 44, 40, .7], [3, 38, 48, .6], [1, 38, 150, .5]] },
+  { n: '森林小屋', p: [BG(6), [3, circ(160, 36, 16)], [10, cloud(58, 42, .6)], GRASS(140), [5, P(14, 134, 34, 70, 54, 134)], [5, P(146, 134, 166, 62, 186, 134)], [9, rr(30, 134, 8, 18, 2)], [9, rr(162, 134, 8, 18, 2)], [9, rr(66, 104, 68, 52, 3)], [0, P(56, 108, 100, 64, 144, 108)], [3, rr(92, 126, 20, 30, 3)]], s: [[0, 155, 34, .7], [0, 168, 34, .7], [3, 162, 42, .6], [0, 80, 124, 1], [0, 120, 124, 1]] },
+  { n: '雪地小屋', p: [BG(7), [10, 'M10 132Q100 108 190 132V172Q190 190 172 190H28Q10 190 10 172Z'], [5, P(18, 130, 34, 76, 50, 130)], [10, P(25, 106, 34, 76, 43, 106)], [0, rr(62, 92, 76, 50, 3)], [10, P(52, 96, 100, 52, 148, 96)], [9, rr(92, 114, 18, 28, 3)], [3, rr(70, 104, 16, 16, 3)], [3, rr(116, 104, 16, 16, 3)], [10, circ(162, 142, 16)], [10, circ(162, 118, 11)]], s: [[8, 40, 40, 1], [8, 100, 26, .8], [8, 150, 50, .9], [0, 158, 116, .8], [0, 166, 116, .8]] },
+  { n: '彩虹草地', p: [BG(6), [0, band(100, 150, 86, 74)], [2, band(100, 150, 74, 62)], [3, band(100, 150, 62, 50)], [5, band(100, 150, 50, 38)], [8, band(100, 150, 38, 26)], [4, 'M10 150Q60 118 120 144Q160 128 190 144V172Q190 190 172 190H28Q10 190 10 172Z'], [10, cloud(40, 146, .6)], [10, cloud(160, 146, .6)], [3, circ(160, 38, 16)]], s: [[0, 154, 36, .7], [0, 168, 36, .7], [3, 161, 44, .6]] },
+  { n: '馬戲團', p: [BG(6), [4, 'M10 168H190V172Q190 190 172 190H28Q10 190 10 172Z'], [0, P(30, 172, 170, 172, 150, 100, 50, 100)], [0, P(40, 102, 100, 30, 160, 102)], [10, P(100, 32, 84, 102, 116, 102)], [11, 'M84 172V142Q100 116 116 142V172Z'], [3, P(100, 32, 100, 12, 124, 22)]], s: [[8, 40, 40, 1], [8, 162, 44, 1], [7, 100, 128, .9]] },
+  { n: '花園', p: [BG(6), GRASS(136), [5, rr(48, 110, 6, 64, 3)], [5, rr(98, 96, 6, 76, 3)], [5, rr(148, 116, 6, 58, 3)], [1, circ(51, 98, 18)], [3, circ(51, 98, 8)], [0, circ(101, 84, 20)], [3, circ(101, 84, 9)], [8, circ(151, 104, 17)], [3, circ(151, 104, 7)], [3, circ(160, 36, 16)]], s: [[0, 155, 34, .7], [0, 168, 34, .7], [3, 162, 42, .6]] },
+  { n: '魔法城堡', p: [BG(8), [3, circ(40, 40, 16)], [10, rr(36, 92, 36, 98, 2)], [10, rr(128, 80, 36, 110, 2)], [10, rr(70, 114, 60, 76, 2)], [0, P(30, 94, 54, 44, 78, 94)], [0, P(122, 82, 146, 28, 170, 82)], [0, P(64, 116, 100, 76, 136, 116)], [9, 'M88 190V158Q100 136 112 158V190Z'], [3, rr(48, 110, 12, 18, 6)], [3, rr(140, 100, 12, 18, 6)], [6, rr(94, 128, 12, 16, 6)]], s: [[8, 100, 30, 1], [8, 170, 36, .8], [8, 100, 60, .7], [8, 34, 70, .8]] },
+);
+
+LEVELS.forEach(L => { L.paths = L.p.map(x => new Path2D(x[1])); });
+const NL = LEVELS.length;
+
+/* ========== 存檔（單一 key、帶版本欄位） ==========
+   格式 v1：{v:1, b:[每題最佳：0 或 [分數, 作品碼]], a:[音樂,音效], n:證書名字, d:[小達人日期, 大師日期]}
+   作品碼：紙片「顏色1字＋每點3字」以逗號分隔，「|」後面是貼紙（種類1＋x2＋y2＋大小1＋角度1） */
+const SAVE_KEY = 'craft-game-save';
+function loadSave() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+  const d = { v: 1, b: Array(NL).fill(0), a: [1, 1], n: '', d: [0, 0] };
+  if (!s || typeof s !== 'object') return d;
+  // 目前只有 v1；日後升級格式時，在這裡依 s.v 轉換舊格式
+  if (Array.isArray(s.b)) for (let i = 0; i < NL; i++) {
+    const x = s.b[i];
+    if (Array.isArray(x) && typeof x[1] === 'string') d.b[i] = [clamp(Math.round(+x[0] || 0), 0, 100), x[1]];
+  }
+  if (Array.isArray(s.a)) d.a = [s.a[0] ? 1 : 0, s.a[1] ? 1 : 0];
+  if (typeof s.n === 'string') d.n = s.n.slice(0, 8);
+  if (Array.isArray(s.d)) d.d = [Math.floor(+s.d[0]) || 0, Math.floor(+s.d[1]) || 0];
+  return d;
+}
+let SAVE = loadSave();
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+const best = i => (SAVE.b[i] ? SAVE.b[i][0] : -1);
+const starsOf = sc => sc >= 88 ? 3 : sc >= 75 ? 2 : sc >= 60 ? 1 : 0;
+const unlocked = i => i === 0 || best(i - 1) >= 60;
+const curLevel = () => { for (let i = 0; i < NL; i++) if (best(i) < 60) return i; return -1; };
+const totalStars = () => SAVE.b.reduce((a, x) => a + (x ? starsOf(x[0]) : 0), 0);
+const musicOn = () => !!SAVE.a[0];
+const sfxOn = () => !!SAVE.a[1];
+
+/* ========== 音訊：WebAudio 即時合成 + 手機靜音模式也能播放 ========== */
+let actx = null, sfxBus = null, musicBus = null, noiseBuf = null, mediaEl = null;
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function silentWavURL() {
+  const sr = 8000, n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function keepMediaPlaying() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!musicOn() && !sfxOn()) { if (mediaEl) mediaEl.pause(); return; }
+  try {
+    if (!mediaEl) {
+      mediaEl = document.createElement('audio');
+      mediaEl.src = silentWavURL(); mediaEl.loop = true; mediaEl.preload = 'auto';
+      mediaEl.setAttribute('playsinline', ''); mediaEl.setAttribute('webkit-playsinline', ''); mediaEl.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (mediaEl.paused && !document.hidden) { const p = mediaEl.play(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) {}
+}
+function ac() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const master = actx.createGain(); master.gain.value = .9; master.connect(actx.destination);
+    sfxBus = actx.createGain(); sfxBus.connect(master);
+    musicBus = actx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (actx.state !== 'running' && !document.hidden) { try { actx.resume(); } catch (e) {} }
+  return actx;
+}
+function unlockAudio() {
+  keepMediaPlaying();
+  try {
+    ac();
+    const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource();
+    s.buffer = b; s.connect(actx.destination); s.start(0);
+    musicSync();
+  } catch (e) {}
+}
+function tone(freq, dur, type = 'sine', vol = .15, slide = 0, delay = 0) {
+  if (!sfxOn() || !actx) return;
+  try {
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + .03);
+  } catch (e) {}
+}
+function noise(dur, vol, freq, ftype = 'bandpass', delay = 0, bus) {
+  if ((!bus && !sfxOn()) || !actx) return;
+  try {
+    const t = actx.currentTime + Math.max(0, delay);
+    const s = actx.createBufferSource(); s.buffer = noiseBuf;
+    const f = actx.createBiquadFilter(); f.type = ftype; f.frequency.value = freq; f.Q.value = 1.1;
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(bus || sfxBus);
+    s.start(t, Math.random() * .5); s.stop(t + dur + .03);
+  } catch (e) {}
+}
+function buzz(p) { if (!sfxOn()) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+const sfx = {
+  click: () => { tone(880, .05, 'triangle', .07); buzz(8); },
+  paper: () => { noise(.16, .09, 2600, 'bandpass'); noise(.12, .06, 4200, 'bandpass', .06); tone(520, .06, 'triangle', .05); },
+  snip: () => { noise(.035, .16, 5200, 'highpass'); tone(1900, .025, 'square', .025); },
+  cut: () => { [0, .08, .16].forEach(d => { noise(.035, .16, 5200, 'highpass', d); tone(1700 + d * 900, .025, 'square', .025, 0, d); }); buzz([10, 40, 10]); },
+  glue: () => { noise(.22, .12, 520, 'lowpass'); tone(320, .18, 'sine', .1, .5); tone(900, .08, 'sine', .05, 1.4, .16); buzz(18); },
+  sticker: () => { tone(620, .09, 'sine', .1, 2); noise(.04, .06, 3000, 'bandpass', .02); buzz(8); },
+  undo: () => { tone(700, .08, 'triangle', .07, .66); },
+  del: () => { tone(500, .1, 'triangle', .07, .5); noise(.08, .06, 2200, 'bandpass'); },
+  wind: () => { noise(1.1, .14, 700, 'bandpass'); noise(.9, .08, 1500, 'bandpass', .15); },
+  tick: () => { tone(1250, .03, 'triangle', .04); },
+  star: i => { tone(880 + i * 220, .14, 'triangle', .09); tone(1320 + i * 330, .2, 'sine', .05, 0, .06); },
+  cheer: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .09, 0, i * .08)); [1568, 2093].forEach((f, i) => tone(f, .25, 'sine', .04, 0, .36 + i * .07)); },
+  soso: () => { [523, 494, 440].forEach((f, i) => tone(f, .16, 'triangle', .08, 0, i * .12)); },
+  bad: () => { tone(300, .18, 'triangle', .07, .8); },
+};
+
+/* --- 背景音樂：C 大調，慢慢的手作時光 --- */
+const SONG = {
+  chord: [[36, 0], [45, 1], [41, 0], [43, 0], [36, 0], [41, 0], [43, 0], [36, 0]],
+  mel: [
+    76, 0, 0, 79, 81, 0, 79, 0,   76, 0, 74, 0, 72, 0, 0, 0,
+    74, 0, 0, 76, 77, 0, 76, 74,  76, 0, 0, 0, 79, 0, 0, 0,
+    81, 0, 79, 0, 77, 0, 76, 0,   77, 0, 76, 0, 74, 0, 0, 0,
+    72, 0, 74, 76, 79, 0, 76, 74, 72, 0, 0, 0, 0, 0, 0, 0,
+  ],
+};
+const BASS_PAT = [0, -1, 7, -1, 12, -1, 7, -1];
+const music = { want: null, playing: false, step: 0, nextT: 0, bpm: 92, timer: null };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function mNote(m, t, dur, type, vol) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = mtof(m);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + dur + .05);
+}
+function playStep(i, t) {
+  const e = 60 / music.bpm / 2, s = i % 8, bar = Math.floor(i / 8) % 8;
+  const [root, minor] = SONG.chord[bar];
+  const busy = music.want === 'play';
+  const off = BASS_PAT[s];
+  if (off >= 0 && (busy || s % 4 === 0)) mNote(root + 12 + off, t, e * .9, 'triangle', busy ? .13 : .11);
+  if (s === 0) [0, minor ? 3 : 4, 7].forEach(k => mNote(root + 36 + k, t, e * 3.6, 'sine', .024));
+  if (busy && (s === 3 || s === 7)) noise(.03, .018, 7000, 'highpass', t - actx.currentTime, musicBus);
+  const m = SONG.mel[i % 64];
+  if (m) { mNote(m, t, e * 1.9, 'triangle', .06); mNote(m + 12, t, e * .7, 'sine', .012); }
+}
+function scheduler() {
+  if (!actx) return;
+  const now = actx.currentTime;
+  if (music.nextT < now - .2) music.nextT = now + .05;
+  while (music.nextT < now + .12) { playStep(music.step, music.nextT); music.nextT += 60 / music.bpm / 2; music.step = (music.step + 1) % 64; }
+}
+function musicSync() {
+  if (!actx) return;
+  const on = musicOn() && music.want, t = actx.currentTime;
+  musicBus.gain.cancelScheduledValues(t);
+  musicBus.gain.setTargetAtTime(on ? .55 : 0, t, .18);
+  if (on && !music.playing) { music.playing = true; music.step = 0; music.nextT = t + .08; music.timer = setInterval(scheduler, 25); }
+  else if (!on && music.playing) setTimeout(() => { if (!(musicOn() && music.want) && music.playing) { clearInterval(music.timer); music.playing = false; } }, 800);
+}
+function setMusic(mode) { if (music.want === mode) return; music.want = mode; music.bpm = mode === 'play' ? 96 : 86; musicSync(); }
+
+/* ========== 畫面大小：固定 540×960，只多出背景 ========== */
+const stage = $('stage');
+let SC = 1;
+const DPR = () => Math.min(3, window.devicePixelRatio || 1);
+function fit() {
+  const W = window.innerWidth, H = window.innerHeight;
+  SC = Math.min(W / 540, H / 960);
+  stage.style.transform = `translate(${((W - 540 * SC) / 2).toFixed(1)}px,${((H - 960 * SC) / 2).toFixed(1)}px) scale(${SC})`;
+  setupCanvas($('board'), 500, 420); setupCanvas($('target'), 172, 172);
+  BD.dirty = true;
+  if (G.screen === 'play') drawTargetCard();
+}
+function setupCanvas(cv, w, h) {
+  const pr = SC * DPR();
+  cv.width = Math.round(w * pr); cv.height = Math.round(h * pr);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cv._pr = cv.width / w;
+  return cv;
+}
+function ctxOf(cv) { const c = cv.getContext('2d'); c.setTransform(cv._pr, 0, 0, cv._pr, 0, 0); return c; }
+
+/* ========== 共用：按鈕、小圖示 ========== */
+function tap(el, fn, sound = true) {
+  let down = false;
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); down = true; el.classList.add('press'); unlockAudio(); });
+  el.addEventListener('pointerup', e => { e.stopPropagation(); el.classList.remove('press'); if (down) { down = false; if (sound) sfx.click(); fn(e); } });
+  el.addEventListener('pointerleave', () => { down = false; el.classList.remove('press'); });
+  el.addEventListener('pointercancel', () => { down = false; el.classList.remove('press'); });
+}
+const ICON = {
+  home: '<svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M-10 -1 L0 -10 L10 -1" fill="none" stroke="#6b4a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-7 -2 L-7 9 L7 9 L7 -2" fill="none" stroke="#6b4a3a" stroke-width="3" stroke-linejoin="round"/><rect x="-2.5" y="2" width="5" height="7" rx="1.5" fill="#6b4a3a"/></svg>',
+  back: '<svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M4 -9 L-5 0 L4 9" fill="none" stroke="#6b4a3a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  undo: '<svg width="28" height="28" viewBox="-14 -14 28 28"><path d="M-8 -3 H4 A6.5 6.5 0 0 1 4 10 H-2" fill="none" stroke="#6b4a3a" stroke-width="3" stroke-linecap="round"/><path d="M-3 -9 L-9 -3 L-3 3" fill="none" stroke="#6b4a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  close: '<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M-7 -7 L7 7 M7 -7 L-7 7" stroke="#6b4a3a" stroke-width="3.4" stroke-linecap="round"/></svg>',
+  glue: '<svg width="24" height="24" viewBox="-12 -12 24 24"><rect x="-6" y="-3" width="12" height="13" rx="3" fill="#f6c94c"/><rect x="-6" y="1" width="12" height="4" fill="#fff8de"/><path d="M-3 -3 L-2 -8 L2 -8 L3 -3 Z" fill="#f08a6c"/><rect x="-1.2" y="-11" width="2.4" height="4" rx="1" fill="#f08a6c"/></svg>',
+  flip: '<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M-2 -9 L-2 9 L-10 9 Z" fill="#a08572"/><path d="M2 -9 L2 9 L10 9 Z" fill="none" stroke="#a08572" stroke-width="2" stroke-linejoin="round"/></svg>',
+  copy: '<svg width="24" height="24" viewBox="-12 -12 24 24"><rect x="-9" y="-9" width="12" height="12" rx="3" fill="none" stroke="#a08572" stroke-width="2.2"/><rect x="-3" y="-3" width="12" height="12" rx="3" fill="#a08572"/></svg>',
+  up: '<svg width="24" height="24" viewBox="-12 -12 24 24"><rect x="-8" y="-1" width="12" height="10" rx="2.5" fill="none" stroke="#a08572" stroke-width="2"/><rect x="-4" y="-7" width="12" height="10" rx="2.5" fill="#a08572"/></svg>',
+  down: '<svg width="24" height="24" viewBox="-12 -12 24 24"><rect x="-4" y="-7" width="12" height="10" rx="2.5" fill="none" stroke="#a08572" stroke-width="2"/><rect x="-8" y="-1" width="12" height="10" rx="2.5" fill="#a08572"/></svg>',
+  trash: '<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M-6 -4 L-5 9 L5 9 L6 -4 M-8.5 -4 L8.5 -4 M-3 -4 L-2.5 -7.5 L2.5 -7.5 L3 -4 M-1.5 -1 L-1.2 6 M1.5 -1 L1.2 6" fill="none" stroke="#c9705a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  music: '<svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M-4 7 L-4 -9 L8 -11 L8 4" fill="none" stroke="#6b4a3a" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="-7" cy="7" rx="4" ry="3.2" fill="#6b4a3a"/><ellipse cx="5" cy="4.5" rx="4" ry="3.2" fill="#6b4a3a"/><line class="slash" x1="-12" y1="-12" x2="12" y2="12" stroke="#d9534f" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  sfx: '<svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M-10 -4 L-5 -4 L1 -9 L1 9 L-5 4 L-10 4 Z" fill="#6b4a3a"/><path d="M5 -5 Q9 0 5 5 M8 -8 Q14 0 8 8" fill="none" stroke="#6b4a3a" stroke-width="2" stroke-linecap="round"/><line class="slash" x1="-12" y1="-12" x2="12" y2="12" stroke="#d9534f" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  lock: '<svg width="44" height="44" viewBox="-22 -22 44 44"><path d="M-8 -2 V-8 A8 8 0 0 1 8 -8 V-2" fill="none" stroke="#c7b29d" stroke-width="4.5"/><rect x="-13" y="-3" width="26" height="20" rx="6" fill="#c7b29d"/><circle cy="6" r="3" fill="#f4e9dc"/></svg>',
+};
+function starSVG(size, on, col = '#f6c94c') {
+  const pts = []; for (let k = 0; k < 10; k++) { const r = k % 2 ? 4.6 : 10.5, a = (k * 36 - 90) * Math.PI / 180; pts.push((Math.cos(a) * r).toFixed(1) + ',' + (Math.sin(a) * r).toFixed(1)); }
+  return `<svg width="${size}" height="${size}" viewBox="-12 -12 24 24"><polygon points="${pts.join(' ')}" fill="${on ? col : '#e6d6c6'}" stroke="${on ? col : '#e6d6c6'}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+}
+// 熊老師（戴眼鏡，沒有描邊、沒有反光）
+const TEACHER_SVG = `
+  <circle cx="-15" cy="-16" r="8" fill="#c99572"/><circle cx="-15" cy="-16" r="4.2" fill="#e8b796"/>
+  <circle cx="15" cy="-16" r="8" fill="#c99572"/><circle cx="15" cy="-16" r="4.2" fill="#e8b796"/>
+  <rect x="-26" y="14" width="52" height="20" rx="10" fill="#f08a6c"/>
+  <circle r="21" fill="#c99572"/>
+  <ellipse cx="0" cy="8" rx="9.5" ry="7" fill="#e8c7a5"/>
+  <ellipse cx="0" cy="4.5" rx="2.8" ry="2" fill="#6b4a3a"/>
+  <circle cx="-7.5" cy="-2" r="2.4" fill="${INK}"/><circle cx="7.5" cy="-2" r="2.4" fill="${INK}"/>
+  <circle cx="-7.5" cy="-2" r="5.6" fill="none" stroke="${INK}" stroke-width="1.6"/><circle cx="7.5" cy="-2" r="5.6" fill="none" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M-1.9 -2.6 Q0 -4 1.9 -2.6" fill="none" stroke="${INK}" stroke-width="1.6"/>
+  <ellipse cx="-13.5" cy="6" rx="3.4" ry="2.1" fill="#f7a9a0"/><ellipse cx="13.5" cy="6" rx="3.4" ry="2.1" fill="#f7a9a0"/>
+  <path d="M-3 9.5 q3 3 6 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+$('teacher').innerHTML = TEACHER_SVG;
+$('resTeacher').innerHTML = TEACHER_SVG;
+
+// 開關（音樂、音效）
+document.querySelectorAll('.tog').forEach(t => {
+  t.innerHTML = '<div class="bg"></div>' + ICON[t.dataset.k];
+  t.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    const i = t.dataset.k === 'music' ? 0 : 1;
+    SAVE.a[i] = SAVE.a[i] ? 0 : 1; persist(); refreshTogs(); unlockAudio();
+    if (i === 1 && sfxOn()) sfx.click();
+  });
+});
+function refreshTogs() { document.querySelectorAll('.tog').forEach(t => t.classList.toggle('no', !(t.dataset.k === 'music' ? musicOn() : sfxOn()))); }
+refreshTogs();
+
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast');
+  t.innerHTML = `<div>${text}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { const d = t.firstChild; if (d) { d.style.opacity = 0; setTimeout(() => { if (t.firstChild === d) t.innerHTML = ''; }, 320); } }, 1600);
+}
+function showPop(title, text, buttons) {
+  const box = $('popBox');
+  box.innerHTML = `<div class="card" style="left:0;top:0;width:440px;height:${text ? 250 : 200}px;"></div>
+    <div class="abs" style="left:20px;right:20px;top:34px;text-align:center;font-size:23px;font-weight:900;">${title}</div>
+    ${text ? `<div class="abs" style="left:20px;right:20px;top:80px;text-align:center;font-size:17px;font-weight:700;color:#a08572;">${text}</div>` : ''}`;
+  const y = text ? 150 : 102;
+  buttons.forEach((b, i) => {
+    const d = document.createElement('div');
+    d.className = 'btn ' + (b.cls || 'b-cream');
+    d.style.cssText = `left:${buttons.length === 1 ? 110 : 26 + i * 202}px;top:${y}px;width:${buttons.length === 1 ? 220 : 186}px;height:58px;font-size:19px;`;
+    d.textContent = b.label;
+    tap(d, () => { closePop(); b.fn && b.fn(); });
+    box.appendChild(d);
+  });
+  const box2 = $('pop'); box2.classList.add('on');
+  box.classList.remove('pop-in'); void box.offsetWidth; box.classList.add('pop-in');
+}
+function closePop() { $('pop').classList.remove('on'); }
+$('pop').querySelector('.dim').addEventListener('pointerdown', e => { e.stopPropagation(); closePop(); });
+
+/* ========== 畫紙片（目標、縮圖共用） ========== */
+const pathCache = new WeakMap();
+function polyPath(pts) {
+  let p = pathCache.get(pts);
+  if (!p) { p = new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); pathCache.set(pts, p); }
+  return p;
+}
+function paperFill(c, path, col, pr, unit = 1, shadow = 1) {
+  if (shadow) {
+    c.save();
+    c.shadowColor = 'rgba(74,52,40,.2)'; c.shadowBlur = 2 * pr * unit; c.shadowOffsetY = 1.5 * pr * unit;
+    c.fillStyle = PAPER[col].c; c.fill(path);
+    c.restore();
+  } else { c.fillStyle = PAPER[col].c; c.fill(path); }
+  c.strokeStyle = PEDGE[col]; c.lineWidth = 1.1 * unit; c.lineJoin = 'round'; c.stroke(path);
+}
+function drawMat(c, x, y, w, h, step = 25) {
+  c.fillStyle = '#cfe9da'; c.fillRect(x, y, w, h);
+  c.lineWidth = 1;
+  for (let gx = x + step; gx < x + w; gx += step) { c.strokeStyle = (Math.round((gx - x) / step) % 4) ? '#bfe0cd' : '#acd5bf'; c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, y + h); c.stroke(); }
+  for (let gy = y + step; gy < y + h; gy += step) { c.strokeStyle = (Math.round((gy - y) / step) % 4) ? '#bfe0cd' : '#acd5bf'; c.beginPath(); c.moveTo(x, gy); c.lineTo(x + w, gy); c.stroke(); }
+}
+// 在 size×size 的畫布裡畫一個目標
+function drawLevelArt(c, L, size, pr, alpha = 1) {
+  const k = size / 200;
+  c.save(); c.globalAlpha = alpha; c.scale(k, k);
+  L.p.forEach((x, i) => paperFill(c, L.paths[i], x[0], pr * k, 1 / k));
+  L.s.forEach(s => drawSticker(c, s[0], s[1], s[2], (s[4] || 0) * Math.PI / 180, s[3]));
+  c.restore();
+}
+// 作品碼解出來的作品
+function drawWorkArt(c, W, size, pr) {
+  const k = size / 200;
+  c.save(); c.scale(k, k);
+  W.p.forEach(x => paperFill(c, polyPath(x.pts), x.c, pr * k, 1 / k));
+  W.s.forEach(s => drawSticker(c, s.t, s.x, s.y, s.r, s.s));
+  c.restore();
+}
+function thumb(cv, w, h, fn) {
+  setupCanvas(cv, w, h);
+  const c = ctxOf(cv);
+  c.clearRect(0, 0, w, h);
+  fn(c, cv._pr);
+}
+
+/* ========== 作品碼 ========== */
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const B64I = {}; [...B64].forEach((ch, i) => B64I[ch] = i);
+const enc = (n, len) => { let s = ''; for (let i = len - 1; i >= 0; i--) s += B64[(n >> (6 * i)) & 63]; return s; };
+const dec = (s, i, len) => { let n = 0; for (let k = 0; k < len; k++) n = n * 64 + (B64I[s[i + k]] || 0); return n; };
+const QMIN = -56, QSPAN = 312;
+const q9 = v => clamp(Math.round((v - QMIN) / QSPAN * 511), 0, 511);
+const uq9 = n => QMIN + n / 511 * QSPAN;
+const q12 = v => clamp(Math.round((v - QMIN) / QSPAN * 4095), 0, 4095);
+const uq12 = n => QMIN + n / 4095 * QSPAN;
+function encodeWork(W) {
+  const ss = W.s.slice(0, MAX_STICKERS).map(s => B64[s.t] + enc(q12(s.x), 2) + enc(q12(s.y), 2) + B64[clamp(Math.round(s.s * 16), 1, 63)] + B64[((Math.round(s.r / (Math.PI * 2) * 64) % 64) + 64) % 64]);
+  const sPart = ss.join(',');
+  // 每題最多 420 字元：紙片太複雜時，自動減少每片的轉角點
+  const budget = WORK_BUDGET - sPart.length - 1;
+  const src = W.p.slice(0, MAX_PIECES);
+  let maxPts = 24, ps;
+  for (;;) {
+    ps = src.map(x => {
+      let pts = x.pts, eps = .6;
+      while (pts.length > maxPts) { pts = rdp(x.pts, eps); eps *= 1.35; }
+      if (pts.length < 3) pts = x.pts.slice(0, 3);
+      return B64[x.c] + pts.map(q => enc(q9(q[0]) * 512 + q9(q[1]), 3)).join('');
+    });
+    if (ps.join(',').length <= budget || maxPts <= 3) break;
+    maxPts = maxPts > 16 ? 16 : maxPts > 12 ? 12 : maxPts > 8 ? 8 : maxPts > 6 ? 6 : maxPts > 4 ? 4 : 3;
+  }
+  return ps.join(',') + '|' + sPart;
+}
+function decodeWork(code) {
+  const W = { p: [], s: [] };
+  if (typeof code !== 'string') return W;
+  const [pc, sc] = code.split('|');
+  (pc || '').split(',').forEach(str => {
+    if (str.length < 10) return;
+    const c = B64I[str[0]]; if (c == null || c >= PAPER.length) return;
+    const pts = [];
+    for (let i = 1; i + 3 <= str.length; i += 3) { const n = dec(str, i, 3); pts.push([uq9(n >> 9), uq9(n & 511)]); }
+    if (pts.length >= 3) W.p.push({ c, pts: softCorners(pts) });
+  });
+  (sc || '').split(',').forEach(str => {
+    if (str.length < 7) return;
+    const t = B64I[str[0]]; if (t == null || t >= STK_N.length) return;
+    W.s.push({ t, x: uq12(dec(str, 1, 2)), y: uq12(dec(str, 3, 2)), s: B64I[str[5]] / 16, r: B64I[str[6]] / 64 * Math.PI * 2 });
+  });
+  return W;
+}
+
+/* ========== 幾何 ========== */
+function rdp(pts, eps) {
+  if (pts.length < 4) return pts.slice();
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let md = 0, mi = -1;
+    const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * pts[i][0] - dx * pts[i][1] + bx * ay - by * ax) / L; if (d > md) { md = d; mi = i; } }
+    if (md > eps && mi > 0) { keep[mi] = 1; stack.push([a, mi], [mi, b]); }
+  }
+  return pts.filter((p, i) => keep[i]);
+}
+// 只把平緩的轉角磨圓，尖角（三角形）保留
+function softCorners(pts) {
+  const out = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i - 1 + n) % n], p = pts[i], b = pts[(i + 1) % n];
+    const ux = p[0] - a[0], uy = p[1] - a[1], vx = b[0] - p[0], vy = b[1] - p[1];
+    const cos = (ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1);
+    if (cos > .73) out.push([p[0] - ux * .25, p[1] - uy * .25], [p[0] + vx * .25, p[1] + vy * .25]);
+    else out.push(p);
+  }
+  return out;
+}
+function chaikin(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]);
+  }
+  return out;
+}
+function polyArea(p) { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]); return Math.abs(a / 2); }
+function bbox(pts) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+  return [x0, y0, x1, y1];
+}
+
+/* ========== 遊戲狀態 ========== */
+const G = { screen: 'title', tutDone: false };
+let TUT = null;
+const BD = {
+  lv: 0, pieces: [], stickers: [], sel: null, tab: 0, cut: null, tool: 'free', undo: [], anims: [], dirty: true, busy: false, nid: 1,
+};
+const SHEET = { x: 14, y: 14, w: 472, h: 392 };
+const boardCv = $('board');
+
+function show(id) {
+  ['sTitle', 'sWall', 'sPlay'].forEach(s => $(s).classList.toggle('on', s === id));
+}
+
+/* ========== 首頁 ========== */
+function showTitle() {
+  G.screen = 'title';
+  setMusic('menu');
+  show('sTitle');
+  closeOverlays();
+  $('bCert').classList.toggle('off', !SAVE.d[0]);
+  const ts = totalStars();
+  $('titleStars').innerHTML = ts ? `已經得到 ${ts} 顆星星` : '';
+  $('bStart').textContent = curLevel() < 0 ? '作品牆' : best(0) < 0 ? '開始' : '繼續做';
+}
+function drawTitleArt() {
+  const s = $('titleArt');
+  const L0 = LEVELS[4], L1 = LEVELS[5];
+  // 切割墊、色紙、剪刀、作品
+  let h = `
+  <g transform="rotate(-4 250 220)">
+    <rect x="40" y="70" width="420" height="300" rx="26" fill="#a9cdb9"/>
+    <rect x="40" y="62" width="420" height="300" rx="26" fill="#cfe9da"/>`;
+  for (let x = 65; x < 460; x += 25) h += `<line x1="${x}" y1="62" x2="${x}" y2="362" stroke="${(x - 40) % 100 ? '#bfe0cd' : '#acd5bf'}" stroke-width="1.5"/>`;
+  for (let y = 87; y < 362; y += 25) h += `<line x1="40" y1="${y}" x2="460" y2="${y}" stroke="${(y - 62) % 100 ? '#bfe0cd' : '#acd5bf'}" stroke-width="1.5"/>`;
+  h += `</g>
+  <g transform="translate(70,40) rotate(-12)"><rect width="120" height="96" rx="6" fill="#86c5ee"/><path d="M100 0 L120 0 L120 20 Z" fill="#fffaf3"/><path d="M100 0 L120 20 L100 20 Z" fill="#6fb0dc"/></g>
+  <g transform="translate(330,24) rotate(10)"><rect width="110" height="90" rx="6" fill="#f6a5bd"/><path d="M90 0 L110 0 L110 20 Z" fill="#fffaf3"/><path d="M90 0 L110 20 L90 20 Z" fill="#e88ea8"/></g>
+  <g class="floaty" style="animation-delay:-1s"><g transform="translate(110,150) scale(1.15)" id="ta0"></g></g>
+  <g class="floaty"><g transform="translate(268,140) scale(1.0)" id="ta1"></g></g>
+  <g transform="translate(436,392) rotate(-20)"><g class="snip">
+    <path d="M-6 -6 L-70 -46 Q-74 -44 -70 -40 L-4 4 Z" fill="#cfd3dc"/>
+    <path d="M-6 6 L-72 30 Q-74 34 -69 35 L-4 -4 Z" fill="#b9bfcb"/>
+    <circle r="5" fill="#8b8595"/>
+    <ellipse cx="22" cy="-16" rx="17" ry="13" fill="none" stroke="#f08a6c" stroke-width="9"/>
+    <ellipse cx="24" cy="18" rx="17" ry="13" fill="none" stroke="#f08a6c" stroke-width="9"/>
+    <path d="M2 -4 L10 -10 M2 4 L10 10" stroke="#f08a6c" stroke-width="9" stroke-linecap="round"/>
+  </g></g>
+  <g transform="translate(70,330)">
+    <rect x="-16" y="-36" width="32" height="44" rx="9" fill="#f6c94c"/><rect x="-16" y="-22" width="32" height="12" fill="#fff8de"/>
+    <path d="M-9 -36 L-6 -50 L6 -50 L9 -36 Z" fill="#f08a6c"/><rect x="-3" y="-60" width="6" height="12" rx="3" fill="#f08a6c"/>
+  </g>`;
+  s.innerHTML = h;
+  // 用 foreignObject 會很複雜，改用 SVG 直接畫兩個範例作品
+  const g0 = s.querySelector('#ta0'), g1 = s.querySelector('#ta1');
+  g0.innerHTML = levelSVG(L0); g1.innerHTML = levelSVG(L1);
+}
+// 把目標畫成 SVG（首頁用）
+function levelSVG(L) {
+  let h = '';
+  L.p.forEach(x => { h += `<path d="${x[1]}" fill="${PAPER[x[0]].c}" stroke="${PEDGE[x[0]]}" stroke-width="1.2" stroke-linejoin="round"/>`; });
+  L.s.forEach(s => {
+    const t = s[0], tr = `translate(${s[1]},${s[2]}) rotate(${s[4] || 0}) scale(${s[3]})`;
+    let g = '';
+    if (t === 0) g = `<circle r="5" fill="${INK}"/>`;
+    else if (t === 2) g = `<path d="M-6.5 2.5 Q0 -6 6.5 2.5" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    else if (t === 3) g = `<path d="M-7 -2.5 Q0 7 7 -2.5" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    else if (t === 5) g = `<ellipse rx="7.2" ry="4.5" fill="#f7a9a0"/>`;
+    h += `<g transform="${tr}">${g}</g>`;
+  });
+  return h;
+}
+
+/* ========== 作品牆 ========== */
+function showWall() {
+  G.screen = 'wall';
+  setMusic('menu');
+  show('sWall');
+  closeOverlays();
+  $('wallStars').innerHTML = starSVG(24, true) + `<span>${totalStars()} / ${NL * 3}</span>`;
+  const list = $('wallList');
+  list.innerHTML = '';
+  const cur = curLevel();
+  const inner = document.createElement('div');
+  inner.style.cssText = `position:relative;height:${Math.ceil(NL / 3) * 226 + 40}px;`;
+  list.appendChild(inner);
+  for (let i = 0; i < NL; i++) {
+    const x = 22 + (i % 3) * 168, y = 14 + Math.floor(i / 3) * 226;
+    const d = document.createElement('div');
+    const lock = !unlocked(i);
+    d.className = 'lv' + (lock ? ' lock' : '') + (i === cur ? ' cur' : '');
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    const b = SAVE.b[i];
+    if (lock) {
+      d.insertAdjacentHTML('beforeend', `<div class="abs" style="left:11px;top:11px;width:126px;height:126px;border-radius:16px;background:#ece0d2;"></div><div class="abs" style="left:52px;top:52px;">${ICON.lock}</div>`);
+    } else {
+      const cv = document.createElement('canvas');
+      d.appendChild(cv);
+      thumb(cv, 126, 126, (c, pr) => {
+        drawMat(c, 0, 0, 126, 126, 15.75);
+        if (b) drawWorkArt(c, decodeWork(b[1]), 126, pr);
+        else drawLevelArt(c, LEVELS[i], 126, pr, .45);
+      });
+      if (b) {
+        const sm = document.createElement('canvas');
+        sm.style.cssText = 'position:absolute;left:auto;right:6px;top:6px;border:2.5px solid #fffaf3;border-radius:12px;box-shadow:0 2px 0 rgba(0,0,0,.08);';
+        d.appendChild(sm);
+        thumb(sm, 46, 46, (c, pr) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 46, 46); drawLevelArt(c, LEVELS[i], 46, pr); });
+      }
+    }
+    const st = b ? starsOf(b[0]) : 0;
+    d.insertAdjacentHTML('beforeend', `<div class="no">${i + 1}</div><div class="nm">${lock ? '？？？' : LEVELS[i].n}</div>
+      <div class="st">${[0, 1, 2].map(k => starSVG(22, k < st)).join('')}</div>`);
+    if (!lock) {
+      let sy = 0;
+      d.addEventListener('pointerdown', e => { sy = list.scrollTop; d.classList.add('press'); unlockAudio(); });
+      d.addEventListener('pointerup', () => { d.classList.remove('press'); if (Math.abs(list.scrollTop - sy) < 6) { sfx.click(); startLevel(i); } });
+      d.addEventListener('pointerleave', () => d.classList.remove('press'));
+      d.addEventListener('pointercancel', () => d.classList.remove('press'));
+    }
+    inner.appendChild(d);
+  }
+  const focus = cur < 0 ? 0 : cur;
+  list.scrollTop = Math.max(0, 14 + Math.floor(focus / 3) * 226 - 300);
+}
+
+
+/* ========== 第 1 關：剪刀老師教學 ========== */
+$('scis').innerHTML = `<g class="floaty">
+  <path d="M-3 0 L-18 -32 Q-14 -37 -10 -33 L3 -4 Z" fill="#cfd3dc"/>
+  <path d="M3 0 L18 -32 Q14 -37 10 -33 L-3 -4 Z" fill="#b9bfcb"/>
+  <ellipse cx="-12" cy="18" rx="9" ry="7" fill="none" stroke="#f08a6c" stroke-width="5"/>
+  <ellipse cx="12" cy="18" rx="9" ry="7" fill="none" stroke="#f08a6c" stroke-width="5"/>
+  <path d="M-4 9 L-9 13 M4 9 L9 13" stroke="#f08a6c" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="0" cy="3" r="14" fill="#ffe3b8"/>
+  <circle cx="-5" cy="1" r="2.3" fill="${INK}"/><circle cx="5" cy="1" r="2.3" fill="${INK}"/>
+  <ellipse cx="-9.5" cy="6.5" rx="3" ry="1.9" fill="#f7a9a0"/><ellipse cx="9.5" cy="6.5" rx="3" ry="1.9" fill="#f7a9a0"/>
+  <path d="M-3.5 6.5 q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/></g>`;
+const tW = () => BD.pieces.find(p => p.c === 10), tY = () => BD.pieces.find(p => p.c === 3);
+const tCnt = t => BD.stickers.filter(q => q.t === t).length;
+const TUT_NEED = { 0: 2, 3: 1, 5: 2 };
+const tSelY = () => { const o = getSel(); return !!(o && BD.sel.k === 'p' && o.c === 3); };
+const TUT_STEPS = [
+  { t: '哈囉！我是剪刀老師<br>今天一起做荷包蛋', btn: true },
+  { t: '先剪蛋白：點「白」色紙，用手指沿著虛線畫一圈', paper: [10], guide: 0, done: () => !!tW() },
+  { t: '剪好了！點「膠水」把它黏起來', tools: ['glue'], done: () => tW() && tW().g },
+  { t: '再剪蛋黃：點「黃」色紙，沿著虛線畫一圈', paper: [3], guide: 1, done: () => !!tY() },
+  { t: '把蛋黃拖到虛線圓圈的位置', guide: 1, done: () => { const y = tY(); return y && Math.hypot(y.x - 262, y.y - 214) < 45; } },
+  { t: () => tSelY() ? '按「下層」，蛋黃就會被蓋住喔' : '先點一下蛋黃，再按「下層」', tools: ['down'], done: () => tY() && tW() && BD.pieces.indexOf(tY()) < BD.pieces.indexOf(tW()) },
+  { t: () => tSelY() ? '蛋黃不見了！按「上層」把它拿上來' : '先點一下蛋黃，再按「上層」', tools: ['up'], done: () => tY() && tW() && BD.pieces.indexOf(tY()) > BD.pieces.indexOf(tW()) },
+  { t: () => tSelY() ? '蛋黃也要黏起來，按「膠水」' : '先點一下蛋黃，再按「膠水」', tools: ['glue'], done: () => tY() && tY().g },
+  { t: () => { const n = []; if (tCnt(0) < 2) n.push(`圓點眼 ${2 - tCnt(0)} 個`); if (tCnt(3) < 1) n.push('微笑 1 個'); if (tCnt(5) < 2) n.push(`腮紅 ${2 - tCnt(5)} 個`); return '點「貼紙」，還要貼：' + n.join('、') + '，並拖到蛋黃上'; },
+    tabs: true, stk: true, done: () => tCnt(0) >= 2 && tCnt(3) >= 1 && tCnt(5) >= 2 },
+  { t: '都做好了！按「交作品」，讓老師打分數', submit: true },
+];
+function tutText() { const S = TUT_STEPS[TUT.step]; return typeof S.t === 'function' ? S.t() : S.t; }
+function tutStart() {
+  const on = BD.lv === 0 && best(0) < 60 && !G.tutDone;
+  TUT = on ? { step: 0, last: '' } : null;
+  $('teacher').style.display = on ? 'none' : '';
+  $('scis').style.display = on ? '' : 'none';
+  $('tBest').style.display = on ? 'none' : '';
+  tutUI();
+}
+function tutEnd() { TUT = null; G.tutDone = true; $('teacher').style.display = ''; $('scis').style.display = 'none'; $('tBest').style.display = ''; tutUI(); }
+function tutUI() {
+  if (!TUT) { $('tutNext').style.display = 'none'; $('tBubble').style.fontSize = ''; return; }
+  const S = TUT_STEPS[TUT.step];
+  $('tBubble').style.fontSize = '17px';
+  $('tBubble').innerHTML = TUT.last = tutText();
+  $('tutNext').style.display = S.btn ? 'flex' : 'none';
+  tutApply(); BD.dirty = true;
+}
+function tutApply() {
+  if (!TUT) return;
+  const S = TUT_STEPS[TUT.step];
+  $('tray').querySelectorAll('.sw').forEach((d, i) => { const ok = !!(S.paper && S.paper.includes(i)); d.classList.toggle('off', !ok); d.classList.toggle('hl', ok && !BD.cut); });
+  $('tray').querySelectorAll('.stk').forEach((d, i) => { const ok = !!S.stk && TUT_NEED[i] != null; d.classList.toggle('off', !ok); d.classList.toggle('hl', ok && tCnt(i) < TUT_NEED[i]); });
+  $('actMid').querySelectorAll('.tool').forEach(d => { const ok = !!(S.tools && S.tools.includes(d.dataset.k)); d.classList.toggle('off', !ok); d.classList.toggle('hl', ok); });
+  $('actMid').querySelectorAll('.chip').forEach(d => { d.classList.toggle('off', !S.tabs); d.classList.toggle('hl', !!S.tabs && +d.dataset.tab === 1 && BD.tab !== 1); });
+  $('actRight').classList.toggle('off', !S.submit); $('actRight').classList.toggle('hl', !!S.submit);
+}
+function tutTick() {
+  if (!TUT || G.screen !== 'play') return;
+  let ch = false;
+  for (;;) { const S = TUT_STEPS[TUT.step]; if (S.done && S.done()) { TUT.step++; ch = true; } else break; }
+  if (ch) { sfx.star(Math.min(TUT.step, 3)); renderBar(); renderTray(); }
+  if (ch || tutText() !== TUT.last) tutUI();
+}
+setInterval(tutTick, 150);
+tap($('tutNext'), () => { if (TUT && TUT_STEPS[TUT.step].btn) { TUT.step++; renderBar(); renderTray(); tutUI(); } });
+
+/* ========== 開始一題 ========== */
+function startLevel(i) {
+  G.screen = 'play';
+  setMusic('play');
+  show('sPlay');
+  closeOverlays();
+  Object.assign(BD, { lv: i, pieces: [], stickers: [], sel: null, cut: null, undo: [], anims: [], dirty: true, busy: false, tab: 0 });
+  $('playTitle').textContent = `第 ${i + 1} 題・${LEVELS[i].n}`;
+  $('tBubble').innerHTML = pickTalk(i);
+  const b = best(i);
+  $('tBest').innerHTML = b >= 0 ? [0, 1, 2].map(k => starSVG(26, k < starsOf(b))).join('') : '';
+  drawTargetCard();
+  renderTray(); renderBar();
+  tutStart();
+}
+function pickTalk(i) {
+  const n = LEVELS[i].n;
+  const a = [`今天來做<br>「${n}」吧`, `一起做一個<br>「${n}」`, `剪一剪、貼一貼<br>做出「${n}」`];
+  return a[i % 3];
+}
+function drawTargetCard() {
+  const cv = $('target'), c = ctxOf(cv);
+  c.clearRect(0, 0, 172, 172);
+  drawMat(c, 0, 0, 172, 172, 21.5);
+  drawLevelArt(c, LEVELS[BD.lv], 172, cv._pr);
+}
+
+/* ========== 下方工具列 ========== */
+function setLeftBtn(icon, fn) {
+  const b = $('actLeft');
+  b.innerHTML = ICON[icon];
+  b._fn = fn;
+}
+tap($('actLeft'), () => { if (!BD.busy && $('actLeft')._fn) $('actLeft')._fn(); });
+tap($('actRight'), () => { if (!BD.busy && $('actRight')._fn) $('actRight')._fn(); });
+function renderBar() {
+  const mid = $('actMid');
+  mid.innerHTML = '';
+  const R = $('actRight');
+  R.classList.remove('off');
+  $('actLeft').style.visibility = BD.cut ? 'visible' : 'hidden';
+  if (BD.cut) {
+    setLeftBtn('close', closeSheet);
+    R.textContent = '交作品'; R._fn = submit;
+    tutApply();
+    return;
+  }
+  R.textContent = '交作品'; R._fn = submit;
+  const sel = getSel();
+  if (sel) {
+    const isP = BD.sel.k === 'p';
+    const tools = [
+      ['glue', '膠水', isP, glueSel, true], ['flip', '翻面', isP, flipSel], ['copy', '複製', true, copySel],
+      ['up', '上層', true, () => layerSel(1)], ['down', '下層', true, () => layerSel(-1)], ['trash', '刪除', true, delSel],
+    ];
+    tools.forEach(([ic, n, on, fn, hot], i) => {
+      const d = document.createElement('div');
+      d.className = 'tool' + (on ? '' : ' off') + (hot && on ? ' hot' : '');
+      d.dataset.k = ic;
+      d.style.cssText = `left:${i * 52}px;top:2px;`;
+      d.innerHTML = ICON[ic] + `<span>${n}</span>`;
+      tap(d, fn, false);
+      mid.appendChild(d);
+    });
+    tutApply();
+    return;
+  }
+  [['色紙', 0], ['貼紙', 1]].forEach(([n, k], i) => {
+    const d = document.createElement('div');
+    d.className = 'chip' + (BD.tab === k ? ' on' : '');
+    d.dataset.tab = k;
+    d.style.cssText = `left:${8 + i * 150}px;top:4px;width:140px;font-size:19px;`;
+    d.textContent = n;
+    tap(d, () => { if (BD.tab !== k) { BD.tab = k; renderBar(); renderTray(); } });
+    mid.appendChild(d);
+  });
+  tutApply();
+}
+function renderTray() {
+  const tr = $('tray');
+  tr.innerHTML = '';
+  if (BD.tab === 0) {
+    PAPER.forEach((p, i) => {
+      const d = document.createElement('div');
+      d.className = 'sw' + (p.c === '#ffffff' ? ' white' : '') + (BD.cut && BD.cut.color === i ? ' sel' : '');
+      d.style.cssText += `left:${18 + (i % 6) * 79}px;top:${14 + Math.floor(i / 6) * 66}px;background:${p.c};`;
+      tap(d, () => takePaper(i), false);
+      tr.appendChild(d);
+    });
+  } else {
+    STK_N.forEach((n, i) => {
+      const d = document.createElement('div');
+      d.className = 'stk';
+      d.style.cssText = `left:${20 + (i % 5) * 93}px;top:${12 + Math.floor(i / 5) * 68}px;`;
+      const cv = document.createElement('canvas');
+      d.appendChild(cv);
+      thumb(cv, 60, 48, c => drawSticker(c, i, 30, 24, 0, i === 9 ? 1.5 : i === 1 || i === 8 || i === 7 ? 1.7 : 2));
+      tap(d, () => addSticker(i), false);
+      tr.appendChild(d);
+    });
+  }
+  tutApply();
+}
+
+/* ========== 復原 ========== */
+function snapshot() { return { p: BD.pieces.map(o => Object.assign({}, o)), s: BD.stickers.map(o => Object.assign({}, o)) }; }
+function pushUndo() {}
+function doUndo() {
+  const s = BD.undo.pop();
+  if (!s) return;
+  BD.pieces = s.p; BD.stickers = s.s; BD.sel = null; BD.dirty = true;
+  sfx.undo();
+  renderBar();
+}
+
+/* ========== 拿色紙、剪紙 ========== */
+function takePaper(i) {
+  if (BD.busy) return;
+  if (TUT) { const S = TUT_STEPS[TUT.step]; if (!(S.paper && S.paper.includes(i))) return; }
+  if (BD.pieces.length >= MAX_PIECES) { toast('紙片太多了，工作台放不下'); sfx.bad(); return; }
+  BD.sel = null;
+  if (BD.cut && BD.cut.color === i) { closeSheet(); return; }
+  const fresh = !BD.cut;
+  BD.cut = { color: i, pts: [], a: null, b: null, t0: performance.now(), slide: fresh };
+  sfx.paper();
+  BD.dirty = true;
+  renderBar(); renderTray();
+}
+function closeSheet() {
+  if (!BD.cut) return;
+  BD.anims.push({ k: 'sheet', color: BD.cut.color, hole: null, t0: performance.now(), dur: 380 });
+  BD.cut = null;
+  sfx.paper();
+  BD.dirty = true;
+  renderBar(); renderTray();
+}
+function clampSheet(p) { return [clamp(p[0], SHEET.x, SHEET.x + SHEET.w), clamp(p[1], SHEET.y, SHEET.y + SHEET.h)]; }
+function finishFree() {
+  const C = BD.cut;
+  let pts = C.pts.map(clampSheet);
+  C.pts = [];
+  if (pts.length < 6) { BD.dirty = true; return; }
+  pts = rdp(pts, 1.1);
+  if (pts.length < 3 || polyArea(pts) < 220) { toast('剪得太小了，再大一點'); BD.dirty = true; return; }
+  if (pts.length > 8) pts = chaikin(pts);
+  if (pts.length > 160) pts = rdp(pts, .8);
+  makePiece(C.color, pts);
+}
+function finishLine() {
+  const C = BD.cut;
+  if (!C || C.pts.length < 3) return;
+  const pts = C.pts.map(clampSheet);
+  C.pts = [];
+  if (polyArea(pts) < 220) { toast('剪得太小了，再大一點'); BD.dirty = true; renderBar(); return; }
+  makePiece(C.color, pts);
+}
+function finishOval() {
+  const C = BD.cut;
+  if (!C.a || !C.b) return;
+  const a = clampSheet(C.a), b = clampSheet(C.b);
+  C.a = C.b = null;
+  let rx = Math.abs(b[0] - a[0]) / 2, ry = Math.abs(b[1] - a[1]) / 2;
+  if (rx < 7 || ry < 7) { BD.dirty = true; return; }
+  if (Math.abs(rx - ry) < Math.max(rx, ry) * .1) rx = ry = (rx + ry) / 2;
+  const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, pts = [];
+  const n = clamp(Math.round((rx + ry) / 2), 28, 72);
+  for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; pts.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]); }
+  makePiece(C.color, pts);
+}
+function makePiece(color, worldPts) {
+  pushUndo();
+  const [x0, y0, x1, y1] = bbox(worldPts), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const pts = worldPts.map(p => [p[0] - cx, p[1] - cy]);
+  const piece = { id: BD.nid++, c: color, pts, x: cx, y: cy, r: 0, s: 1, f: 1, g: false };
+  BD.pieces.push(piece);
+  BD.anims.push({ k: 'sheet', color, hole: worldPts, t0: performance.now(), dur: 520 });
+  BD.anims.push({ k: 'pop', id: piece.id, t0: performance.now(), dur: 260 });
+  BD.cut = null;
+  BD.sel = { k: 'p', id: piece.id };
+  sfx.cut();
+  BD.dirty = true;
+  renderBar(); renderTray();
+}
+
+/* ========== 貼紙 ========== */
+function addSticker(t) {
+  if (BD.busy) return;
+  if (BD.cut) closeSheet();
+  if (BD.stickers.length >= MAX_STICKERS) { toast('貼紙貼太多了'); sfx.bad(); return; }
+  pushUndo();
+  const n = BD.stickers.length;
+  const s = { id: BD.nid++, t, x: 250 + ((n * 37) % 120) - 60, y: 190 + ((n * 23) % 80) - 40, r: 0, s: 2.1 };
+  BD.stickers.push(s);
+  BD.sel = { k: 's', id: s.id };
+  BD.anims.push({ k: 'pop', id: s.id, t0: performance.now(), dur: 240 });
+  sfx.sticker();
+  BD.dirty = true;
+  renderBar();
+}
+
+/* ========== 選取後的動作 ========== */
+function getSel() {
+  if (!BD.sel) return null;
+  const arr = BD.sel.k === 'p' ? BD.pieces : BD.stickers;
+  return arr.find(o => o.id === BD.sel.id) || null;
+}
+function glueSel() {
+  const o = getSel(); if (!o || BD.sel.k !== 'p') return;
+  pushUndo();
+  o.g = true;
+  BD.anims.push({ k: 'glue', id: o.id, t0: performance.now(), dur: 650 });
+  BD.sel = null;
+  sfx.glue();
+  BD.dirty = true;
+  renderBar();
+}
+function flipSel() { const o = getSel(); if (!o) return; pushUndo(); o.f *= -1; sfx.paper(); BD.dirty = true; renderBar(); }
+function copySel() {
+  const o = getSel(); if (!o) return;
+  const isP = BD.sel.k === 'p';
+  if (isP && BD.pieces.length >= MAX_PIECES) { toast('紙片太多了，工作台放不下'); sfx.bad(); return; }
+  if (!isP && BD.stickers.length >= MAX_STICKERS) { toast('貼紙貼太多了'); sfx.bad(); return; }
+  pushUndo();
+  const n = Object.assign({}, o, { id: BD.nid++, x: clamp(o.x + 22, 20, 480), y: clamp(o.y + 18, 20, 400), g: false });
+  (isP ? BD.pieces : BD.stickers).push(n);
+  BD.sel = { k: BD.sel.k, id: n.id };
+  BD.anims.push({ k: 'pop', id: n.id, t0: performance.now(), dur: 240 });
+  isP ? sfx.cut() : sfx.sticker();
+  BD.dirty = true;
+  renderBar();
+}
+function layerSel(d) {
+  const o = getSel(); if (!o) return;
+  const arr = BD.sel.k === 'p' ? BD.pieces : BD.stickers, i = arr.indexOf(o), j = i + d;
+  if (j < 0 || j >= arr.length) { toast(d > 0 ? '已經在最上面了' : '已經在最下面了'); return; }
+  pushUndo();
+  arr.splice(i, 1); arr.splice(j, 0, o);
+  sfx.click();
+  BD.dirty = true;
+}
+function delSel() {
+  const o = getSel(); if (!o) return;
+  pushUndo();
+  const arr = BD.sel.k === 'p' ? BD.pieces : BD.stickers;
+  arr.splice(arr.indexOf(o), 1);
+  BD.sel = null;
+  sfx.del();
+  BD.dirty = true;
+  renderBar();
+}
+
+/* ========== 碰觸判斷 ========== */
+const hitCtx = document.createElement('canvas').getContext('2d');
+function toLocal(o, x, y) {
+  const dx = x - o.x, dy = y - o.y, c = Math.cos(-o.r), s = Math.sin(-o.r);
+  const lx = (dx * c - dy * s) / o.s, ly = (dx * s + dy * c) / o.s;
+  return [lx * (o.f || 1), ly];
+}
+function toWorld(o, lx, ly) {
+  lx *= (o.f || 1) * o.s; ly *= o.s;
+  const c = Math.cos(o.r), s = Math.sin(o.r);
+  return [o.x + lx * c - ly * s, o.y + lx * s + ly * c];
+}
+function localBox(o, isP) {
+  if (!isP) { const h = STK_HS[o.t]; return [-h, -h, h, h]; }
+  if (!o._bb || o._bbp !== o.pts) { o._bb = bbox(o.pts); o._bbp = o.pts; }
+  return o._bb;
+}
+function hitObj(x, y) {
+  for (let i = BD.stickers.length - 1; i >= 0; i--) {
+    const o = BD.stickers[i], [lx, ly] = toLocal(o, x, y);
+    if (Math.hypot(lx, ly) * o.s < STK_HS[o.t] * o.s + 10) return { k: 's', id: o.id };
+  }
+  for (let i = BD.pieces.length - 1; i >= 0; i--) {
+    const o = BD.pieces[i];
+    if (o.g) continue;
+    const [lx, ly] = toLocal(o, x, y);
+    if (hitCtx.isPointInPath(polyPath(o.pts), lx, ly)) return { k: 'p', id: o.id };
+  }
+  // 小紙片放寬一點
+  for (let i = BD.pieces.length - 1; i >= 0; i--) {
+    const o = BD.pieces[i];
+    if (o.g) continue;
+    const [lx, ly] = toLocal(o, x, y), b = localBox(o, true), pad = 10 / o.s;
+    if (lx > b[0] - pad && lx < b[2] + pad && ly > b[1] - pad && ly < b[3] + pad && (b[2] - b[0]) * o.s < 60 && (b[3] - b[1]) * o.s < 60) return { k: 'p', id: o.id };
+  }
+  return null;
+}
+function stalkPos(o) {
+  const b = localBox(o, false), pad = 6 / o.s, t = toWorld(o, 0, b[1] - pad);
+  const p = [t[0] + Math.sin(o.r) * 34, t[1] - Math.cos(o.r) * 34];
+  return { top: t, p: [clamp(p[0], 14, 486), Math.max(p[1], 20)] };
+}
+function handlePos(o, isP) {
+  const b = localBox(o, isP), pad = 6 / o.s;
+  return toWorld(o, (o.f || 1) * (b[2] + pad), b[3] + pad);
+}
+
+/* ========== 工作台的手勢 ========== */
+const ptrs = new Map();
+let gest = null, lastSnip = 0;
+function bpt(e) {
+  const r = boardCv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * 500, (e.clientY - r.top) / r.height * 420];
+}
+boardCv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  unlockAudio();
+  if (BD.busy) return;
+  try { boardCv.setPointerCapture(e.pointerId); } catch (er) {}
+  const p = bpt(e);
+  ptrs.set(e.pointerId, p);
+  if (BD.cut) {
+    if (ptrs.size > 1) return;
+    const C = BD.cut;
+    if (BD.tool === 'free') { gest = { k: 'free' }; C.pts = [p]; }
+    else if (BD.tool === 'oval') { gest = { k: 'oval' }; C.a = p; C.b = p; }
+    else gest = { k: 'line', p0: p, moved: false };
+    BD.dirty = true;
+    return;
+  }
+  const o = getSel();
+  if (ptrs.size === 2 && o) {
+    const [a, b] = [...ptrs.values()];
+    gest = { k: 'pinch', o, d0: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, a0: Math.atan2(b[1] - a[1], b[0] - a[0]), m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r0: o.r, s0: o.s, x0: o.x, y0: o.y, pushed: false };
+    return;
+  }
+  if (ptrs.size > 1) return;
+  if (o && BD.sel.k === 's') {
+    const sp = stalkPos(o).p;
+    if (Math.hypot(p[0] - sp[0], p[1] - sp[1]) < 28) {
+      gest = { k: 'move', o, p0: p, x0: o.x, y0: o.y, pushed: false, moved: false };
+      return;
+    }
+  }
+  if (o) {
+    const hp = handlePos(o, BD.sel.k === 'p');
+    if (Math.hypot(p[0] - hp[0], p[1] - hp[1]) < 26) {
+      gest = { k: 'handle', o, a0: Math.atan2(p[1] - o.y, p[0] - o.x), d0: Math.hypot(p[0] - o.x, p[1] - o.y) || 1, r0: o.r, s0: o.s, pushed: false };
+      return;
+    }
+  }
+  const h = hitObj(p[0], p[1]);
+  if (h) {
+    const changed = !BD.sel || BD.sel.id !== h.id;
+    BD.sel = h;
+    const ob = getSel();
+    gest = { k: 'move', o: ob, p0: p, x0: ob.x, y0: ob.y, pushed: false, moved: false };
+    if (changed) { sfx.click(); renderBar(); }
+  } else if (BD.sel) { BD.sel = null; renderBar(); }
+  BD.dirty = true;
+});
+boardCv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = bpt(e);
+  ptrs.set(e.pointerId, p);
+  if (!gest) return;
+  const now = performance.now();
+  if (gest.k === 'free') {
+    const C = BD.cut, l = C.pts[C.pts.length - 1];
+    if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2.5) {
+      C.pts.push(p);
+      if (now - lastSnip > 110) { lastSnip = now; sfx.snip(); }
+      BD.dirty = true;
+    }
+  } else if (gest.k === 'oval') {
+    BD.cut.b = p; BD.dirty = true;
+  } else if (gest.k === 'line') {
+    if (Math.hypot(p[0] - gest.p0[0], p[1] - gest.p0[1]) > 10) gest.moved = true;
+  } else if (gest.k === 'move') {
+    const dx = p[0] - gest.p0[0], dy = p[1] - gest.p0[1];
+    if (!gest.moved && Math.hypot(dx, dy) < 3) return;
+    gest.moved = true;
+    if (!gest.pushed) { pushUndo(); gest.pushed = true; renderBar(); }
+    gest.o.x = clamp(gest.x0 + dx, 0, 500); gest.o.y = clamp(gest.y0 + dy, 0, 420);
+    BD.dirty = true;
+  } else if (gest.k === 'handle') {
+    const o = gest.o;
+    if (!gest.pushed) { pushUndo(); gest.pushed = true; renderBar(); }
+    const a = Math.atan2(p[1] - o.y, p[0] - o.x), d = Math.hypot(p[0] - o.x, p[1] - o.y);
+    o.r = gest.r0 + (a - gest.a0);
+    o.s = clamp(gest.s0 * d / gest.d0, .25, BD.sel.k === 's' ? 7 : 4);
+    BD.dirty = true;
+  } else if (gest.k === 'pinch' && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], o = gest.o;
+    if (!gest.pushed) { pushUndo(); gest.pushed = true; renderBar(); }
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    o.s = clamp(gest.s0 * d / gest.d0, .25, BD.sel.k === 's' ? 7 : 4);
+    o.r = gest.r0 + ang - gest.a0;
+    o.x = clamp(gest.x0 + (a[0] + b[0]) / 2 - gest.m0[0], 0, 500);
+    o.y = clamp(gest.y0 + (a[1] + b[1]) / 2 - gest.m0[1], 0, 420);
+    BD.dirty = true;
+  }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = bpt(e);
+  ptrs.delete(e.pointerId);
+  if (!gest) return;
+  const g = gest;
+  if (g.k === 'pinch') { if (ptrs.size === 0) gest = null; return; }
+  gest = null;
+  if (e.type === 'pointercancel') { if (BD.cut) { BD.cut.pts = BD.tool === 'line' ? BD.cut.pts : []; BD.cut.a = BD.cut.b = null; } BD.dirty = true; return; }
+  if (g.k === 'free') finishFree();
+  else if (g.k === 'oval') finishOval();
+  else if (g.k === 'line' && !g.moved) {
+    const C = BD.cut;
+    if (C.pts.length >= 3 && Math.hypot(p[0] - C.pts[0][0], p[1] - C.pts[0][1]) < 22) { finishLine(); return; }
+    C.pts.push(clampSheet(p));
+    sfx.snip();
+    BD.dirty = true;
+    renderBar();
+  }
+}
+boardCv.addEventListener('pointerup', endPtr);
+boardCv.addEventListener('pointercancel', endPtr);
+
+/* ========== 畫工作台 ========== */
+function drawPieceObj(c, o, pr, extra) {
+  c.save();
+  c.translate(o.x + (extra ? extra.dx : 0), o.y + (extra ? extra.dy : 0));
+  c.rotate(o.r + (extra ? extra.dr : 0));
+  const sc = o.s * (extra ? extra.ds : 1);
+  c.scale(sc * o.f, sc);
+  const path = polyPath(o.pts);
+  c.save();
+  if (o.g) { c.shadowColor = 'rgba(60,90,70,.25)'; c.shadowBlur = 2 * pr; c.shadowOffsetY = 1.2 * pr; }
+  else { c.shadowColor = 'rgba(50,70,60,.32)'; c.shadowBlur = 9 * pr; c.shadowOffsetY = 6 * pr; c.shadowOffsetX = 2 * pr; }
+  c.fillStyle = PAPER[o.c].c; c.fill(path);
+  c.restore();
+  c.strokeStyle = PEDGE[o.c]; c.lineWidth = 1.6 / sc; c.lineJoin = 'round'; c.stroke(path);
+  if (extra && extra.flash) { c.fillStyle = `rgba(255,255,255,${extra.flash.toFixed(2)})`; c.fill(path); }
+  c.restore();
+}
+function drawStickerObj(c, o, pr, ds = 1) {
+  c.save();
+  c.translate(o.x, o.y); c.rotate(o.r); c.scale(o.s * ds, o.s * ds);
+  c.shadowColor = 'rgba(50,70,60,.18)'; c.shadowBlur = 2 * pr; c.shadowOffsetY = 1 * pr;
+  drawStickerShape(c, o.t);
+  c.restore();
+}
+function drawSelection(c, o, isP) {
+  const b = localBox(o, isP), pad = 6 / o.s;
+  c.save();
+  c.translate(o.x, o.y); c.rotate(o.r); c.scale(o.s * (o.f || 1), o.s);
+  c.setLineDash([6 / o.s, 5 / o.s]); c.lineWidth = 2.2 / o.s; c.strokeStyle = '#f08a6c';
+  c.strokeRect(b[0] - pad, b[1] - pad, b[2] - b[0] + pad * 2, b[3] - b[1] + pad * 2);
+  c.restore();
+  if (!isP) {
+    const st = stalkPos(o);
+    c.save(); c.lineCap = 'round';
+    c.strokeStyle = '#f08a6c'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(st.top[0], st.top[1]); c.lineTo(st.p[0], st.p[1]); c.stroke();
+    c.fillStyle = '#f08a6c'; c.beginPath(); c.arc(st.p[0], st.p[1] + 2, 14, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(st.p[0], st.p[1], 14, 0, 7); c.fill();
+    c.strokeStyle = '#f08a6c'; c.lineWidth = 3; c.stroke();
+    c.lineWidth = 2.4;   // 四向箭頭
+    c.beginPath(); c.moveTo(st.p[0] - 7, st.p[1]); c.lineTo(st.p[0] + 7, st.p[1]); c.moveTo(st.p[0], st.p[1] - 7); c.lineTo(st.p[0], st.p[1] + 7); c.stroke();
+    c.restore();
+  }
+  const [hx, hy] = handlePos(o, isP);
+  c.save();
+  c.fillStyle = '#f08a6c'; c.beginPath(); c.arc(hx, hy + 2, 15, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(hx, hy, 15, 0, 7); c.fill();
+  c.strokeStyle = '#f08a6c'; c.lineWidth = 3; c.stroke();
+  // 轉轉＋放大的圖示
+  c.lineWidth = 2.4; c.lineCap = 'round';
+  c.beginPath(); c.arc(hx, hy, 7, -2.6, .6); c.stroke();
+  c.beginPath(); c.moveTo(hx + 7 * Math.cos(.6) - 3.5, hy + 7 * Math.sin(.6)); c.lineTo(hx + 7 * Math.cos(.6), hy + 7 * Math.sin(.6)); c.lineTo(hx + 7 * Math.cos(.6) + .5, hy + 7 * Math.sin(.6) - 4); c.stroke();
+  c.restore();
+}
+function sheetPath(hole) {
+  const p = new Path2D();
+  const { x, y, w, h } = SHEET;
+  p.moveTo(x + 8, y); p.lineTo(x + w - 30, y); p.lineTo(x + w, y + 30); p.lineTo(x + w, y + h - 8);
+  p.quadraticCurveTo(x + w, y + h, x + w - 8, y + h); p.lineTo(x + 8, y + h); p.quadraticCurveTo(x, y + h, x, y + h - 8); p.lineTo(x, y + 8); p.quadraticCurveTo(x, y, x + 8, y); p.closePath();
+  if (hole) { hole.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); }
+  return p;
+}
+function drawSheet(c, color, alpha, dy, hole, pr) {
+  c.save();
+  c.translate(0, dy);
+  c.globalAlpha = alpha;
+  const p = sheetPath(hole);
+  c.save(); c.shadowColor = 'rgba(50,70,60,.25)'; c.shadowBlur = 10 * pr; c.shadowOffsetY = 5 * pr;
+  c.fillStyle = PAPER[color].c; c.fill(p, 'evenodd'); c.restore();
+  c.strokeStyle = color === 10 ? '#d9cbbd' : PEDGE[color]; c.lineWidth = color === 10 ? 2.5 : 1.5; c.stroke(p);
+  // 摺角
+  const { x, y, w } = SHEET;
+  c.globalAlpha = Math.min(1, alpha * 1.4);
+  c.fillStyle = mixHex(PAPER[color].c, '#5a3d2e', .12);
+  c.beginPath(); c.moveTo(x + w - 30, y); c.lineTo(x + w - 30, y + 30); c.lineTo(x + w, y + 30); c.closePath(); c.fill();
+  c.restore();
+}
+const CUT_HINT = { free: '用手指畫出要剪的形狀', line: '點出每個角，點回第一點就剪下', oval: '拖一拖，拉出圓圓的形狀' };
+function drawBoard(now) {
+  const c = ctxOf(boardCv), pr = boardCv._pr;
+  c.clearRect(0, 0, 500, 420);
+  drawMat(c, 0, 0, 500, 420);
+  // 直尺刻度
+  c.fillStyle = '#9fcbb3';
+  for (let x = 25; x < 500; x += 25) c.fillRect(x - .75, 0, 1.5, x % 100 ? 6 : 11);
+  // 動畫中的物件
+  const animOf = id => BD.anims.find(a => a.id === id && (a.k === 'pop' || a.k === 'glue'));
+  BD.pieces.forEach(o => {
+    const a = animOf(o.id);
+    if (a) {
+      const k = clamp((now - a.t0) / a.dur, 0, 1);
+      if (a.k === 'pop') drawPieceObj(c, o, pr, { dx: 0, dy: 0, dr: 0, ds: 1 + Math.sin(k * Math.PI) * .08 });
+      else drawPieceObj(c, o, pr, { dx: 0, dy: 0, dr: 0, ds: 1 - Math.sin(k * Math.PI) * .04, flash: (1 - k) * .55 });
+    } else drawPieceObj(c, o, pr);
+  });
+  BD.stickers.forEach(o => {
+    const a = animOf(o.id);
+    drawStickerObj(c, o, pr, a ? 1 + Math.sin(clamp((now - a.t0) / a.dur, 0, 1) * Math.PI) * .25 : 1);
+  });
+  // 被風吹走、收起來的紙
+  BD.anims.forEach(a => {
+    const k = clamp((now - a.t0) / a.dur, 0, 1);
+    if (a.k === 'fly') drawPieceObj(c, a.o, pr, { dx: easeIn(k) * a.vx, dy: -Math.sin(k * Math.PI) * 60 + easeIn(k) * a.vy, dr: k * a.vr, ds: 1 });
+    else if (a.k === 'sheet') drawSheet(c, a.color, .6 * (1 - k), easeIn(k) * 440, a.hole, pr);
+    else if (a.k === 'spark') {
+      a.parts.forEach(q => {
+        c.save(); c.globalAlpha = 1 - k;
+        c.translate(a.x + Math.cos(q.a) * q.d * easeOut(k), a.y + Math.sin(q.a) * q.d * easeOut(k));
+        c.scale(1 - k * .5, 1 - k * .5); c.fillStyle = q.c; c.fill(STAR_P); c.restore();
+      });
+    }
+  });
+  // 選取框
+  const o = getSel();
+  if (o && !BD.cut) drawSelection(c, o, BD.sel.k === 'p');
+  // 剪紙中
+  if (BD.cut) {
+    const C = BD.cut;
+    const k = C.slide ? clamp((now - C.t0) / 300, 0, 1) : 1;
+    drawSheet(c, C.color, C.color === 10 ? .78 : .66, (1 - easeOut(k)) * 420, null, pr);
+    c.save();
+    c.font = '900 17px "PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+    c.textAlign = 'center';
+    const light = C.color === 10 || C.color === 3;
+    c.fillStyle = light ? 'rgba(107,74,58,.55)' : 'rgba(255,255,255,.85)';
+    if (!C.pts.length && !C.a) c.fillText(CUT_HINT[BD.tool], 250, 396);
+    c.restore();
+    c.save();
+    c.lineWidth = 2.6; c.strokeStyle = '#5a3d2e'; c.setLineDash([8, 6]); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (BD.tool === 'free' && C.pts.length > 1) {
+      c.beginPath(); C.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke();
+      c.globalAlpha = .4; c.beginPath(); const l = C.pts[C.pts.length - 1]; c.moveTo(l[0], l[1]); c.lineTo(C.pts[0][0], C.pts[0][1]); c.stroke();
+      c.globalAlpha = 1; drawScissors(c, l[0], l[1], now);
+    } else if (BD.tool === 'oval' && C.a && C.b) {
+      const rx = Math.abs(C.b[0] - C.a[0]) / 2, ry = Math.abs(C.b[1] - C.a[1]) / 2;
+      let ex = rx, ey = ry;
+      if (Math.abs(rx - ry) < Math.max(rx, ry) * .1) ex = ey = (rx + ry) / 2;
+      c.beginPath(); c.ellipse((C.a[0] + C.b[0]) / 2, (C.a[1] + C.b[1]) / 2, Math.max(1, ex), Math.max(1, ey), 0, 0, 7); c.stroke();
+      drawScissors(c, C.b[0], C.b[1], now);
+    } else if (BD.tool === 'line' && C.pts.length) {
+      c.beginPath(); C.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke();
+      if (C.pts.length >= 3) { c.globalAlpha = .4; c.beginPath(); const l = C.pts[C.pts.length - 1]; c.moveTo(l[0], l[1]); c.lineTo(C.pts[0][0], C.pts[0][1]); c.stroke(); c.globalAlpha = 1; }
+      c.setLineDash([]);
+      C.pts.forEach((q, i) => {
+        c.fillStyle = i === 0 ? '#f08a6c' : '#fff'; c.beginPath(); c.arc(q[0], q[1], i === 0 ? 9 : 5.5, 0, 7); c.fill();
+        c.strokeStyle = '#5a3d2e'; c.lineWidth = 2; c.stroke();
+      });
+    }
+    c.restore();
+  } else if (!BD.pieces.length && !BD.stickers.length && !BD.anims.length) {
+    c.save();
+    c.font = '900 20px "PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+    c.textAlign = 'center'; c.fillStyle = 'rgba(80,130,105,.55)';
+    c.fillText('選一張色紙開始剪', 250, 216);
+    c.restore();
+  }
+  drawTutGuide(c);
+}
+function drawTutGuide(c) {
+  if (!TUT) return;
+  const S = TUT_STEPS[TUT.step];
+  if (S.guide == null) return;
+  c.save(); c.translate(50, 10); c.scale(2, 2);
+  c.setLineDash([6, 5]); c.lineWidth = 2.4; c.strokeStyle = '#f08a6c'; c.lineJoin = 'round';
+  c.stroke(LEVELS[BD.lv].paths[S.guide]); c.restore();
+}
+function drawScissors(c, x, y, now) {
+  const open = Math.abs(Math.sin(now / 90)) * .35;
+  c.save(); c.translate(x, y); c.rotate(-.6); c.setLineDash([]);
+  c.fillStyle = '#c9ced8';
+  [open, -open].forEach(a => { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, -2); c.lineTo(-24, -3); c.lineTo(-24, 1); c.lineTo(0, 3); c.closePath(); c.fill(); c.restore(); });
+  c.strokeStyle = '#f08a6c'; c.lineWidth = 4;
+  [open, -open].forEach((a, i) => { c.save(); c.rotate(a); c.beginPath(); c.ellipse(12, i ? 5 : -5, 6, 4.5, 0, 0, 7); c.stroke(); c.restore(); });
+  c.fillStyle = '#8b8595'; c.beginPath(); c.arc(0, 0, 2.4, 0, 7); c.fill();
+  c.restore();
+}
+function sparkAt(x, y, n = 8) {
+  const parts = [];
+  for (let i = 0; i < n; i++) parts.push({ a: Math.random() * 7, d: 30 + Math.random() * 40, c: ['#ffe08a', '#f6c94c', '#fff', '#f7a9a0'][i % 4] });
+  BD.anims.push({ k: 'spark', x, y, parts, t0: performance.now(), dur: 650 });
+}
+function loop(now) {
+  if (G.screen === 'play') {
+    const before = BD.anims.length;
+    BD.anims.forEach(a => {
+      if (a.k === 'glue' && !a.sparked && now - a.t0 > 120) { a.sparked = true; const o = BD.pieces.find(p => p.id === a.id); if (o) sparkAt(o.x, o.y, 9); }
+    });
+    BD.anims = BD.anims.filter(a => now - a.t0 < a.dur);
+    const cutting = BD.cut && (BD.cut.slide && now - BD.cut.t0 < 320 || (gest && (gest.k === 'free' || gest.k === 'oval')));
+    if (BD.dirty || BD.anims.length || before || cutting) { drawBoard(now); BD.dirty = false; }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ========== 交作品與評分 ========== */
+function submit() {
+  if (BD.busy) return;
+  if (TUT && !TUT_STEPS[TUT.step].submit) return;
+  if (BD.cut) { BD.cut = null; BD.dirty = true; renderTray(); }
+  BD.sel = null; renderBar();
+  if (!BD.pieces.length) { toast('先剪一些紙片吧'); sfx.bad(); return; }
+  const loose = BD.pieces.filter(p => !p.g).length;
+  if (loose) {
+    showPop(`還有 ${loose} 片紙片沒黏`, '沒黏好的紙片，交出去時會被風吹走喔', [
+      { label: '回去黏', cls: 'b-cream' },
+      { label: '全部黏好再交', cls: 'b-green', fn: () => glueAllThenSubmit() },
+    ]);
+    return;
+  }
+  doSubmit();
+}
+async function glueAllThenSubmit() {
+  BD.busy = true;
+  const loose = BD.pieces.filter(p => !p.g);
+  pushUndo();
+  for (const o of loose) {
+    o.g = true;
+    BD.anims.push({ k: 'glue', id: o.id, t0: performance.now(), dur: 500 });
+    sfx.glue(); BD.dirty = true;
+    await wait(170);
+  }
+  await wait(450);
+  BD.busy = false;
+  doSubmit();
+}
+async function doSubmit() {
+  BD.busy = true;
+  BD.sel = null;
+  renderBar();
+  await wait(250);
+  const W = buildScore();
+  await wait(300);
+  showResult(W);
+  BD.busy = false;
+  if (TUT) tutEnd();
+}
+
+const SC_K = { shA: .77, shB: .99, coA: .64, coB: .975, wAll: .55, capB: 45, stkF: 12 };
+const N = 120, TS = N / 200;
+const rc = document.createElement('canvas'); rc.width = rc.height = N;
+const rctx = rc.getContext('2d', { willReadFrequently: true });
+const mc = document.createElement('canvas'); const MK = .25; mc.width = 125; mc.height = 105;
+const mctx = mc.getContext('2d', { willReadFrequently: true });
+function classify(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data, out = new Int8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (d[i * 4 + 3] < 128) { out[i] = -1; continue; }
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    let bi = 0, bd = 1e9;
+    for (let k = 0; k < PRGB.length; k++) { const q = PRGB[k], dd = (q[0] - r) ** 2 + (q[1] - g) ** 2 + (q[2] - b) ** 2; if (dd < bd) { bd = dd; bi = k; } }
+    out[i] = bi;
+  }
+  return out;
+}
+function targetRaster(L) {
+  if (L._r) return L._r;
+  rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, 0, N, N);
+  rctx.setTransform(TS, 0, 0, TS, 0, 0);
+  L.p.forEach((x, i) => { rctx.fillStyle = PAPER[x[0]].c; rctx.fill(L.paths[i]); });
+  const r = classify(rctx, N, N);
+  let n = 0, sx = 0, sy = 0;
+  for (let i = 0; i < N * N; i++) if (r[i] >= 0) { n++; sx += i % N; sy += Math.floor(i / N); }
+  L._r = { r, area: n / (TS * TS), c: [(sx / n + .5) / TS, (sy / n + .5) / TS], n };
+  return L._r;
+}
+// 每一題的容許量：最薄的那一色有多薄（西瓜皮這種薄片，邊緣稍微歪一點就差很多）
+function levelTol(L, T) {
+  if (L._tol) return L._tol;
+  let thin = 99;
+  for (let c = 0; c < PAPER.length; c++) {
+    let m = new Uint8Array(N * N), a0 = 0;
+    for (let i = 0; i < N * N; i++) if (T.r[i] === c) { m[i] = 1; a0++; }
+    if (a0 < T.n * .08) continue;
+    let a = a0, d = 0;
+    while (a > a0 * .25 && d < 20) {
+      const e = new Uint8Array(N * N); a = 0;
+      for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; if (m[i] && m[i - 1] && m[i + 1] && m[i - N] && m[i + N]) { e[i] = 1; a++; } }
+      m = e; d++;
+    }
+    thin = Math.min(thin, d * 2);
+  }
+  L._tol = { thin, r: thin <= 4 ? 3 : thin <= 8 ? 2 : thin <= 12 ? 1 : 0 };
+  return L._tol;
+}
+function fillPieces(ctx, pieces) {
+  pieces.forEach(o => {
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.r); ctx.scale(o.s * o.f, o.s);
+    ctx.fillStyle = PAPER[o.c].c; ctx.fill(polyPath(o.pts)); ctx.restore();
+  });
+}
+function buildScore() {
+  const L = LEVELS[BD.lv], T = targetRaster(L);
+  const pieces = BD.pieces;
+  // 作品的面積和中心
+  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mc.width, mc.height);
+  mctx.setTransform(MK, 0, 0, MK, 0, 0);
+  fillPieces(mctx, pieces);
+  const md = mctx.getImageData(0, 0, mc.width, mc.height).data;
+  let n = 0, sx = 0, sy = 0;
+  for (let i = 0; i < mc.width * mc.height; i++) if (md[i * 4 + 3] >= 128) { n++; sx += i % mc.width; sy += Math.floor(i / mc.width); }
+  let res = { shape: 0, color: 0, stk: 0, score: 0, work: { p: [], s: [] } };
+  if (n < 4) return res;
+  const AP = n / (MK * MK), cP = [(sx / n + .5) / MK, (sy / n + .5) / MK];
+  const s = Math.sqrt(T.area / AP), cT = T.c;
+  const map = (x, y) => [cT[0] + s * (x - cP[0]), cT[1] + s * (y - cP[1])];
+  // 用同樣的對齊畫到 120×120 來比
+  rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, 0, N, N);
+  rctx.setTransform(TS * s, 0, 0, TS * s, TS * (cT[0] - s * cP[0]), TS * (cT[1] - s * cP[1]));
+  fillPieces(rctx, pieces);
+  const Pm = classify(rctx, N, N);
+  const tol = levelTol(L, T);
+  const near = (arr, x, y, v, r) => {   // 半徑 r 格內有沒有（v<0：有任何顏色；否則要同色）
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue;
+      const q = arr[yy * N + xx]; if (v < 0 ? q >= 0 : q === v) return true;
+    }
+    return false;
+  };
+  // 形狀：邊緣差幾格不扣分，薄的題目容許量比較大
+  let nT = 0, nW = 0, hitT = 0, hitW = 0, inter = 0;
+  const kT = new Float64Array(PAPER.length), kI = new Float64Array(PAPER.length), kM = new Float64Array(PAPER.length);
+  for (let i = 0; i < N * N; i++) {
+    const t = T.r[i], q = Pm[i], x = i % N, y = (i / N) | 0;
+    if (t >= 0) { nT++; kT[t]++; if (q >= 0 || (tol.r && near(Pm, x, y, -1, tol.r))) hitT++; }
+    if (q >= 0) { nW++; if (t >= 0 || (tol.r && near(T.r, x, y, -1, tol.r))) hitW++; }
+    if (t >= 0 && q >= 0) {
+      inter++; kI[t]++;
+      if (t === q || near(Pm, x, y, t, tol.r + 1)) kM[t]++;   // 顏色：邊緣差一兩格不算錯
+    }
+  }
+  const shape = (nT + nW) ? (hitT + hitW) / (nT + nW) : 0;
+  // 顏色：整體吻合度 + 每一種顏色各自的吻合度（用錯一整片顏色會被抓出來）
+  let mAll = 0; for (let k = 0; k < PAPER.length; k++) mAll += kM[k];
+  mAll /= Math.max(inter, T.n * .6, 1);
+  const per = [];
+  for (let k = 0; k < PAPER.length; k++) if (kT[k] >= T.n * .03) per.push(kM[k] / Math.max(kI[k], kT[k] * .6, 1));
+  per.sort((u, v) => u - v);
+  const worst = per.length ? (per.length > 1 ? (per[0] * 2 + per[1]) / 3 : per[0]) : mAll;
+  const color = SC_K.wAll * mAll + (1 - SC_K.wAll) * Math.min(worst + .08, 1);
+  // 貼紙
+  const ps = BD.stickers.map(o => { const [x, y] = map(o.x, o.y); return { t: o.t, x, y, s: o.s * s, r: o.r, used: false }; });
+  const ts = L.s.map(q => ({ t: q[0], x: q[1], y: q[2] }));
+  const fam = t => t <= 2 ? 'e' : t <= 4 ? 'm' : 'x' + t;
+  const pairs = [];
+  ts.forEach((a, i) => ps.forEach((b, j) => {
+    const sameT = a.t === b.t ? 1 : fam(a.t) === fam(b.t) ? .6 : 0;
+    if (!sameT) return;
+    const d = Math.hypot(a.x - b.x, a.y - b.y), v = sameT * clamp(1 - (d - 3) / SC_K.stkF, 0, 1);
+    if (v > 0) pairs.push([v, i, j]);
+  }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const ut = new Set(), up = new Set();
+  let sum = 0;
+  pairs.forEach(([v, i, j]) => { if (ut.has(i) || up.has(j)) return; ut.add(i); up.add(j); sum += v; });
+  const extra = ps.length - up.size;
+  // 三項都換算成 0～1 的得分（剪得差不多不夠，要剪得像才會高分）
+  const shapeS = clamp((shape - SC_K.shA) / (SC_K.shB - SC_K.shA), 0, 1), colorS = clamp((color - SC_K.coA + .02 * tol.r) / (SC_K.coB - SC_K.coA), 0, 1);
+  let raw, stk;
+  if (ts.length) { stk = clamp(sum / ts.length - .12 * extra, 0, 1); raw = .4 * shapeS + .35 * colorS + .25 * stk; }
+  else { stk = clamp(1 - .15 * extra, 0, 1); raw = .5 * shapeS + .5 * colorS - .05 * extra; }
+  // 整片用錯顏色：分數有上限，顏色越不對上限越低
+  const cap = SC_K.capB + (100 - SC_K.capB) * Math.pow(colorS, 1.5);
+  const score = Math.round(Math.min(100 * clamp(raw, 0, 1), cap));
+  // 作品（轉到目標的座標）
+  const work = {
+    p: pieces.map(o => ({ c: o.c, pts: o.pts.map(q => { const w = toWorld(o, q[0], q[1]); return map(w[0], w[1]); }) })),
+    s: ps.map(q => ({ t: q.t, x: q.x, y: q.y, s: q.s, r: q.r })),
+  };
+  return { shape: shapeS, color: colorS, stk, score, work, raw: { shape, color }, tol: tol.thin };
+}
+
+/* ========== 結果 ========== */
+function closeOverlays() { ['pop', 'result', 'cert', 'nameBox'].forEach(id => $(id).classList.remove('on')); }
+function teacherLine(R) {
+  const sc = R.score;
+  let a = sc >= 88 ? '太厲害了！跟範例一模一樣' : sc >= 75 ? '做得真好，好像喔' : sc >= 60 ? '很不錯喔，再仔細一點會更像' : sc > 0 ? '有一點點不像，再試一次吧' : '紙片都被吹走了，下次記得黏好喔';
+  if (sc > 0 && sc < 88) {
+    const m = [['形狀可以剪得更像一點', R.shape], ['注意色紙的顏色喔', R.color], ['貼紙的位置再對準一點', R.stk]].sort((x, y) => x[1] - y[1])[0];
+    a += '<br>' + (m[1] < .7 ? m[0] : '再仔細一點，就能拿到更多星星');
+  }
+  return a;
+}
+function todayNum() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function showResult(R) {
+  const i = BD.lv, prev = best(i);
+  let newRec = false;
+  if (R.score > prev) {
+    newRec = prev >= 0;
+    SAVE.b[i] = [R.score, encodeWork(R.work)];
+  }
+  // 證書
+  let newCert = -1;
+  if (!SAVE.d[0] && SAVE.b.every(x => x && x[0] >= 60)) { SAVE.d[0] = todayNum(); newCert = 0; }
+  if (!SAVE.d[1] && SAVE.b.every(x => x && x[0] >= 88)) { SAVE.d[1] = todayNum(); newCert = 1; }
+  persist();
+  closeOverlays();
+  $('result').classList.add('on');
+  const box = $('resBox'); box.classList.remove('pop-in'); void box.offsetWidth; box.classList.add('pop-in');
+  thumb($('resT'), 204, 204, (c, pr) => { drawMat(c, 0, 0, 204, 204, 25.5); drawLevelArt(c, LEVELS[i], 204, pr); });
+  // 我的作品
+  const W = R.work;
+  thumb($('resM'), 204, 204, (c, pr) => { drawMat(c, 0, 0, 204, 204, 25.5); drawWorkArt(c, W, 204, pr); });
+  $('resNew').style.display = newRec ? 'block' : 'none';
+  $('resTalk').innerHTML = '';
+  $('resStars').innerHTML = [0, 1, 2].map(() => starSVG(52, false)).join('');
+  const bars = [['形狀', R.shape, '#f08a6c'], ['顏色', R.color, '#6dbb6a'], ['貼紙', R.stk, '#f6c94c']];
+  $('resBars').innerHTML = bars.map((b, k) => `
+    <div class="abs" style="left:0;top:${k * 38}px;font-size:18px;font-weight:900;">${b[0]}</div>
+    <div class="bar" style="left:56px;top:${k * 38 + 5}px;width:300px;"><i style="background:${b[2]}"></i></div>
+    <div class="abs" style="left:368px;top:${k * 38}px;width:44px;text-align:right;font-size:17px;font-weight:900;color:#a08572;">${Math.round(b[1] * 100)}%</div>`).join('');
+  const nextOk = i + 1 < NL && (unlocked(i + 1));
+  $('resNext').classList.toggle('off', !nextOk);
+  $('resNext').textContent = i + 1 < NL ? '下一題' : '全部做完了';
+  $('resCert').style.display = 'none';
+  $('resCert')._k = newCert;
+  // 動畫：分數往上數、星星一顆一顆出來
+  const st = starsOf(R.score), run = ++resRun;
+  setTimeout(() => { $('resBars').querySelectorAll('.bar i').forEach((x, k) => x.style.width = Math.round(bars[k][1] * 100) + '%'); }, 120);
+  const t0 = performance.now(), dur = 300 + R.score * 12;
+  let lastV = -1;
+  const stepN = now => {
+    if (run !== resRun) return;
+    const k = clamp((now - t0) / dur, 0, 1), v = Math.round(R.score * easeOut(k));
+    if (v !== lastV) { $('resScore').textContent = v; if (v % 4 === 0) sfx.tick(); lastV = v; }
+    if (k < 1) requestAnimationFrame(stepN);
+    else {
+      (async () => {
+        for (let s = 0; s < st; s++) {
+          await wait(260);
+          if (run !== resRun) return;
+          const el = $('resStars').children[s];
+          el.outerHTML = `<span style="display:inline-block;animation:popin .3s ease-out">${starSVG(52, true)}</span>`;
+          sfx.star(s);
+        }
+        await wait(300);
+        if (run !== resRun) return;
+        if (st >= 2) sfx.cheer(); else if (st === 1) sfx.soso(); else sfx.bad();
+        $('resTalk').innerHTML = teacherLine(R);
+        if (newCert >= 0) { $('resCert').style.display = 'flex'; $('resCert').textContent = newCert ? '得到手作大師證書了' : '得到手作小達人證書了'; }
+      })();
+    }
+  };
+  requestAnimationFrame(stepN);
+}
+let resRun = 0;
+tap($('resRetry'), () => { resRun++; startLevel(BD.lv); });
+tap($('resNext'), () => { resRun++; if (BD.lv + 1 < NL && unlocked(BD.lv + 1)) startLevel(BD.lv + 1); });
+tap($('resWall'), () => { resRun++; showWall(); });
+tap($('resCert'), () => { showCert($('resCert')._k); });
+
+/* ========== 證書 ========== */
+let certK = 0;
+function fmtDate(n) { return n ? `${Math.floor(n / 10000)} 年 ${Math.floor(n / 100) % 100} 月 ${n % 100} 日` : ''; }
+function showCert(k) {
+  if (k == null || k < 0) k = SAVE.d[1] ? 1 : 0;
+  if (!SAVE.d[k]) return;
+  certK = k;
+  $('cert').classList.add('on');
+  const tabs = $('certTabs');
+  tabs.innerHTML = '';
+  if (SAVE.d[1]) {
+    [['手作小達人', 0], ['手作大師', 1]].forEach(([n, kk], i) => {
+      const d = document.createElement('div');
+      d.className = 'chip' + (kk === certK ? ' on' : '');
+      d.style.cssText = `left:${100 + i * 154}px;top:-56px;width:144px;`;
+      d.textContent = n;
+      tap(d, () => showCert(kk));
+      tabs.appendChild(d);
+    });
+  }
+  $('certTitle').textContent = k ? '手作大師證書' : '手作小達人證書';
+  $('certName').textContent = SAVE.n || '點這裡寫名字';
+  $('certName').style.color = SAVE.n ? '#6b4a3a' : '#cdb8a4';
+  $('certText').innerHTML = k
+    ? `在剪剪貼貼手作教室裡<br>${NL} 個作品全部拿到三顆星<br>剪得又準、貼得又好<br>是真正的手作大師`
+    : `在剪剪貼貼手作教室裡<br>完成了全部 ${NL} 個作品<br>認真剪、仔細貼<br>特頒此證，以資鼓勵`;
+  $('certDate').textContent = '頒發日期　' + fmtDate(SAVE.d[k]);
+  // 裝飾：色紙角、印章、作品
+  const col = k ? '#f6c94c' : '#f08a6c';
+  let h = '';
+  [[34, 34, 0], [462, 34, 90], [462, 566, 180], [34, 566, 270]].forEach(([x, y, r], i) => {
+    h += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M-6 -6 L36 -6 L-6 36 Z" fill="${PAPER[[0, 3, 6, 4][i]].c}" opacity=".85"/></g>`;
+  });
+  h += `<g transform="translate(248,56)">${[0, 1, 2].map(i => `<g transform="translate(${(i - 1) * 34},0)">${starSVG(30, true, col).replace(/<\/?svg[^>]*>/g, '')}</g>`).join('')}</g>`;
+  h += `<g transform="translate(386,500) rotate(-12)"><circle r="44" fill="none" stroke="#e0584a" stroke-width="4"/><circle r="37" fill="none" stroke="#e0584a" stroke-width="1.6"/>
+        <text y="-6" text-anchor="middle" font-size="16" font-weight="900" fill="#e0584a" font-family="inherit">手作教室</text>
+        <text y="16" text-anchor="middle" font-size="14" font-weight="900" fill="#e0584a" font-family="inherit">${k ? '大師' : '認證'}</text></g>`;
+  h += `<g transform="translate(40,402) scale(.45)">${levelSVG(LEVELS[k ? 17 : 4])}</g>`;
+  $('certArt').innerHTML = h;
+}
+tap($('certClose'), () => $('cert').classList.remove('on'));
+tap($('certName'), () => askName());
+const nameInput = $('nameInput');
+function askName() {
+  nameInput.value = SAVE.n;
+  $('nameBox').classList.add('on');
+  setTimeout(() => { try { nameInput.focus(); } catch (e) {} }, 60);
+}
+function closeName(ok) {
+  if (ok) { SAVE.n = nameInput.value.trim().slice(0, 8); persist(); }
+  nameInput.blur();
+  $('nameBox').classList.remove('on');
+  if ($('cert').classList.contains('on')) showCert(certK);
+}
+tap($('nameOk'), () => closeName(true));
+tap($('nameCancel'), () => closeName(false));
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeName(true); } });
+
+/* ========== 首頁、作品牆、離開 ========== */
+tap($('bStart'), () => { const c = curLevel(); if (c < 0) showWall(); else startLevel(c); });
+tap($('bWall'), showWall);
+tap($('bCert'), () => showCert());
+$('wallHome').innerHTML = ICON.home;
+tap($('wallHome'), showTitle);
+$('playHome').innerHTML = ICON.back;
+tap($('playHome'), () => {
+  if (BD.busy) return;
+  if (BD.pieces.length || BD.stickers.length) showPop('作品還沒交，要離開嗎？', '離開後這次的作品就不見了', [{ label: '繼續做', cls: 'b-green' }, { label: '離開', cls: 'b-cream', fn: showWall }]);
+  else showWall();
+});
+
+/* ========== 防縮放、防下拉重整 ========== */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('touchmove', e => {
+  if (e.touches.length > 1) { e.preventDefault(); return; }
+  if (!(e.target.closest && e.target.closest('.scroller'))) e.preventDefault();
+}, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('#nameBox'))) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('pointerdown', unlockAudio);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (actx) { try { actx.suspend(); } catch (e) {} }
+    if (mediaEl) mediaEl.pause();
+  } else {
+    keepMediaPlaying();
+    if (actx) { try { actx.resume(); } catch (e) {} musicSync(); }
+  }
+});
+
+/* ========== 測試用（不影響遊戲） ========== */
+window.__craft = {
+  SC_K,
+  tutStep: () => TUT ? TUT.step : -1,
+  drawArt: (c, L, size) => drawLevelArt(c, L, size, 2),
+  SAVE: () => SAVE, BD, LEVELS, startLevel, showWall, showTitle, showCert, submit, doSubmit, buildScore, encodeWork, decodeWork,
+  // 把目標照描到工作台上（測試評分用）：k 放大倍率、jit 手抖程度
+  autoBuild(k = 2, jit = 0, dx = 250, dy = 210, stickers = true) {
+    const L = LEVELS[BD.lv], sp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    BD.pieces = []; BD.stickers = [];
+    L.p.forEach(x => {
+      sp.setAttribute('d', x[1]);
+      const len = sp.getTotalLength(), n = 60, w = [];
+      for (let i = 0; i < n; i++) { const q = sp.getPointAtLength(len * i / n); w.push([(q.x - 100) * k + dx + (Math.random() - .5) * jit, (q.y - 100) * k + dy + (Math.random() - .5) * jit]); }
+      const [x0, y0, x1, y1] = bbox(w), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      BD.pieces.push({ id: BD.nid++, c: x[0], pts: w.map(p => [p[0] - cx, p[1] - cy]), x: cx, y: cy, r: 0, s: 1, f: 1, g: true });
+    });
+    if (stickers) L.s.forEach(q => BD.stickers.push({ id: BD.nid++, t: q[0], x: (q[1] - 100) * k + dx + (Math.random() - .5) * jit, y: (q[2] - 100) * k + dy + (Math.random() - .5) * jit, r: 0, s: q[3] * k }));
+    BD.dirty = true;
+  },
+};
+
+$('ver').textContent = VERSION;
+fit();
+drawTitleArt();
+showTitle();
+requestAnimationFrame(loop);
+})();
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
